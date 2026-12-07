@@ -1,0 +1,83 @@
+"""FastAPI Control Plane entrypoint."""
+
+from __future__ import annotations
+
+from fastapi import Depends, FastAPI, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.models import AuditEvent, Environment, Project
+from app.schemas import EnvironmentCreate, EnvironmentRead, ProjectCreate, ProjectRead
+
+app = FastAPI(
+    title="Universal POC Lab Control Plane",
+    version="0.1.0",
+    description="Central control plane for isolated POC environments.",
+)
+
+
+@app.get("/health", tags=["system"])
+def health() -> dict[str, str]:
+    """Liveness probe."""
+    return {"status": "ok"}
+
+
+@app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
+def create_project(payload: ProjectCreate, db: Session = Depends(get_db)) -> Project:
+    """Register a new project."""
+    existing = db.scalar(select(Project).where(Project.slug == payload.slug))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Project slug already exists.")
+    project = Project(**payload.model_dump())
+    db.add(project)
+    db.flush()
+    db.add(
+        AuditEvent(
+            actor="system",
+            action="project.created",
+            resource_type="project",
+            resource_id=project.id,
+        )
+    )
+    db.commit()
+    db.refresh(project)
+    return project
+
+
+@app.get("/api/v1/projects", response_model=list[ProjectRead])
+def list_projects(db: Session = Depends(get_db)) -> list[Project]:
+    """List registered projects."""
+    return list(db.scalars(select(Project).order_by(Project.created_at.desc())))
+
+
+@app.post(
+    "/api/v1/environments",
+    response_model=EnvironmentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_environment(payload: EnvironmentCreate, db: Session = Depends(get_db)) -> Environment:
+    """Request a new isolated environment."""
+    project = db.get(Project, payload.project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    env = Environment(**payload.model_dump(), state="REQUESTED")
+    db.add(env)
+    db.flush()
+    db.add(
+        AuditEvent(
+            actor="system",
+            action="environment.requested",
+            resource_type="environment",
+            resource_id=env.id,
+        )
+    )
+    db.commit()
+    db.refresh(env)
+    return env
+
+
+@app.get("/api/v1/environments", response_model=list[EnvironmentRead])
+def list_environments(db: Session = Depends(get_db)) -> list[Environment]:
+    """List environments."""
+    return list(db.scalars(select(Environment).order_by(Environment.created_at.desc())))
