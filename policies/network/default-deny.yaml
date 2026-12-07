@@ -1,0 +1,8 @@
+apiVersion: networking.universal-poc-lab/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-cross-project
+spec:
+  public_ingress: false
+  outbound_policy: restricted
+  project_isolation: true

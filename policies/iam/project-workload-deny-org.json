@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOrgAndControlPlaneAdmin",
+      "Effect": "Deny",
+      "Action": [
+        "organizations:*",
+        "controltower:*",
+        "account:*",
+        "iam:CreateUser",
+        "iam:CreateAccessKey"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

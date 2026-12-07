@@ -1,0 +1,10 @@
+apiVersion: quotas.universal-poc-lab/v1
+kind: ResourceQuota
+metadata:
+  name: sandbox-defaults
+spec:
+  max_cpu_limit: 8
+  max_memory_limit_mb: 16384
+  max_storage_limit_gb: 100
+  max_retention_days: 30
+  auto_stop: true
