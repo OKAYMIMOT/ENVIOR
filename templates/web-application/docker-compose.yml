@@ -1,0 +1,8 @@
+services:
+  frontend:
+    image: nginx:alpine
+    ports: ["3000:80"]
+  backend:
+    image: python:3.11-slim
+    command: ["python", "-m", "http.server", "8000"]
+    ports: ["8000:8000"]

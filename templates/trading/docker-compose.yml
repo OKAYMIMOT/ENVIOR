@@ -1,0 +1,9 @@
+services:
+  execution-engine:
+    image: python:3.11-slim
+    command: ["python", "-m", "http.server", "8002"]
+    ports: ["8002:8002"]
+  broker-simulator:
+    image: python:3.11-slim
+    command: ["python", "-m", "http.server", "8003"]
+    ports: ["8003:8003"]
