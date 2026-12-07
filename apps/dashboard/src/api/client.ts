@@ -30,3 +30,17 @@ export async function fetchEnvironments(): Promise<Environment[]> {
   if (!res.ok) throw new Error(`Failed to fetch environments: ${res.status}`);
   return res.json() as Promise<Environment[]>;
 }
+
+export async function createProject(payload: {
+  slug: string;
+  name: string;
+  owner_team: string;
+}): Promise<Project> {
+  const res = await fetch(`${API_BASE}/api/v1/projects`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Failed to create project: ${res.status}`);
+  return res.json() as Promise<Project>;
+}
