@@ -1,0 +1,5 @@
+services:
+  api:
+    image: python:3.11-slim
+    command: ["python", "-m", "http.server", "8004"]
+    ports: ["8004:8004"]
