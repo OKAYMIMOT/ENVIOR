@@ -1,0 +1,29 @@
+schema_version: "1.0"
+project:
+  id: "api-service-template"
+  name: "API Service"
+  description: "Stateless REST/gRPC API service"
+  owner_team: "platform-team"
+runtime:
+  provider: aws
+  orchestrator: ecs
+  deployment_file: docker-compose.yml
+environment:
+  type: sandbox
+  region: us-west-2
+  isolation: standard
+services:
+  - name: api
+    type: container
+network:
+  public_ingress: false
+  outbound_policy: restricted
+  project_isolation: true
+resources:
+  cpu_limit: 2
+  memory_limit: 4096
+  storage_limit_gb: 20
+lifecycle:
+  auto_stop: true
+  backup_enabled: false
+  retention_days: 14
