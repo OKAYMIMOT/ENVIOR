@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universal-poc-lab/schemas/project-manifest-v1.0.json",
+  "title": "Universal POC Lab Project Manifest v1.0",
+  "type": "object",
+  "required": ["schema_version", "project", "runtime", "environment", "services", "network", "resources", "lifecycle"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "project": {
+      "type": "object",
+      "required": ["id", "name", "owner_team"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "owner_team": { "type": "string", "minLength": 1 }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["provider", "orchestrator", "deployment_file"],
+      "properties": {
+        "provider": { "type": "string", "enum": ["aws"] },
+        "orchestrator": { "type": "string", "enum": ["ecs", "kubernetes"] },
+        "deployment_file": { "type": "string", "minLength": 1 }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["type", "region", "isolation"],
+      "properties": {
+        "type": { "type": "string", "enum": ["sandbox", "nonproduction", "dedicated"] },
+        "region": { "type": "string", "minLength": 1 },
+        "isolation": { "type": "string", "enum": ["standard", "strict"] }
+      }
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "enum": ["container", "managed_database", "worker", "queue"] }
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "required": ["public_ingress", "outbound_policy", "project_isolation"],
+      "properties": {
+        "public_ingress": { "type": "boolean" },
+        "outbound_policy": { "type": "string", "enum": ["restricted", "egress_proxy", "open"] },
+        "project_isolation": { "type": "boolean" }
+      }
+    },
+    "testing": {
+      "type": "object",
+      "properties": {
+        "unit": { "type": "boolean" },
+        "integration": { "type": "boolean" },
+        "e2e": { "type": "boolean" },
+        "performance": { "type": "boolean" },
+        "security": { "type": "boolean" }
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "scenarios": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": ["cpu_limit", "memory_limit", "storage_limit_gb"],
+      "properties": {
+        "cpu_limit": { "type": "integer", "minimum": 1 },
+        "memory_limit": { "type": "integer", "minimum": 512 },
+        "storage_limit_gb": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "required": ["auto_stop", "backup_enabled", "retention_days"],
+      "properties": {
+        "auto_stop": { "type": "boolean" },
+        "backup_enabled": { "type": "boolean" },
+        "retention_days": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
