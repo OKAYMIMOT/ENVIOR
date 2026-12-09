@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from app.auth import require_permission
-from app.db import get_db
+from app.db import Base, engine, get_db
 from app.models import AuditEvent, Environment, Project, ProjectTemplate
 from app.schemas import (
     AuditEventRead,
@@ -44,6 +44,11 @@ app = FastAPI(
     version="0.1.0",
     description="Central control plane for isolated POC environments.",
 )
+
+
+@app.on_event("startup")
+def _init_db() -> None:
+    Base.metadata.create_all(bind=engine)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
