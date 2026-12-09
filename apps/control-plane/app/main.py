@@ -110,9 +110,17 @@ def root_redirect() -> RedirectResponse:
 @app.get("/docs", include_in_schema=False)
 def custom_swagger_ui() -> HTMLResponse:
     """Serve Swagger UI styled to match the POC Lab dark theme."""
+    favicon = (
+        "data:image/svg+xml,"
+        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+        "%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E"
+        "%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' "
+        "font-weight='800' font-size='18' fill='white'%3EE%3C/text%3E%3C/svg%3E"
+    )
     base = get_swagger_ui_html(
         openapi_url=app.openapi_url or "/openapi.json",
         title="POC Lab — Control Plane API",
+        swagger_favicon_url=favicon,
     )
     html = base.body.decode("utf-8").replace("<body>", f"<body>{_DOCS_CUSTOM_CSS}", 1)
     return HTMLResponse(content=html)

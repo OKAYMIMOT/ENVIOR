@@ -31,6 +31,7 @@ import {
   fetchTemplates,
   fetchTestRuns,
   provisionEnvironmentAll,
+  runEnvironmentLifecycle,
   transitionEnvironmentState,
   type AuditEvent,
   type Environment,
@@ -51,6 +52,7 @@ import {
   TestRunsView,
 } from "./components/SecondaryViews";
 import { EnvironmentTopology } from "./components/TopologyView";
+import { getProjectIconDataUrl, updateBrowserTabIdentity } from "./utils/favicon";
 
 type Section =
   | "overview"
@@ -128,6 +130,18 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (activeProjectId && projects.length > 0 && !projects.some((p) => p.id === activeProjectId)) {
+      setActiveProjectId("");
+    }
+  }, [projects, activeProjectId]);
+
+  useEffect(() => {
+    const activeProj = projects.find((p) => p.id === activeProjectId) ?? null;
+    const secLabel = NAV_ITEMS.find((n) => n.id === section)?.label ?? "Overview";
+    updateBrowserTabIdentity(activeProj, secLabel);
+  }, [projects, activeProjectId, section]);
 
   const loadAll = () => {
     Promise.all([
@@ -235,15 +249,33 @@ export function App() {
   const handleAdvance = async (env: Environment) => {
     const next = NEXT_STATE[env.state];
     if (!next) return;
-    await transitionEnvironmentState(env.id, next);
-    notify(`'${env.name}' transitioned to ${next}.`);
-    loadAll();
+    try {
+      await transitionEnvironmentState(env.id, next);
+      notify(`'${env.name}' transitioned to ${next}.`);
+      loadAll();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to advance environment");
+    }
   };
 
   const handleAutoProvision = async (env: Environment) => {
-    await provisionEnvironmentAll(env.id);
-    notify(`'${env.name}' provisioned to READY.`);
-    loadAll();
+    try {
+      await provisionEnvironmentAll(env.id);
+      notify(`'${env.name}' provisioned to READY.`);
+      loadAll();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to provision environment");
+    }
+  };
+
+  const handleLifecycle = async (env: Environment, action: "stop" | "start" | "reset" | "destroy") => {
+    try {
+      const updated = await runEnvironmentLifecycle(env.id, action);
+      notify(`'${env.name}' ${action} complete → ${updated.state}.`);
+      loadAll();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : `Failed to ${action} environment`);
+    }
   };
 
   const activeTopoEnv =
@@ -409,30 +441,37 @@ export function App() {
               <div className="grid-2">
                 <div className="card">
                   <strong style={{ fontSize: 14, display: "block", marginBottom: 12 }}>Recent Activity</strong>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {scopedTests.slice(0, 2).map((t) => (
-                      <div key={t.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between" }}>
-                          <strong style={{ fontSize: 13 }}>
-                            {projects.find((p) => p.id === t.project_id)?.name} — {t.category} tests {t.status.toLowerCase()}
-                          </strong>
-                          <span className={`badge ${t.status === "PASSED" ? "badge-emerald" : "badge-rose"}`}>{t.status}</span>
+                  {scopedTests.length === 0 && scopedSims.length === 0 ? (
+                    <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6 }}>
+                      No test runs or chaos simulations executed yet. Pick a project above and click{" "}
+                      <strong>Run Tests</strong> or <strong>Run Simulation</strong> to populate live results.
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      {scopedTests.slice(0, 3).map((t) => (
+                        <div key={t.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between" }}>
+                            <strong style={{ fontSize: 13 }}>
+                              {projects.find((p) => p.id === t.project_id)?.name} — {t.category} tests {t.status.toLowerCase()}
+                            </strong>
+                            <span className={`badge ${t.status === "PASSED" ? "badge-emerald" : "badge-rose"}`}>{t.status}</span>
+                          </div>
+                          <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{t.summary}</div>
                         </div>
-                        <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{t.summary}</div>
-                      </div>
-                    ))}
-                    {scopedSims.slice(0, 2).map((s) => (
-                      <div key={s.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between" }}>
-                          <strong style={{ fontSize: 13 }}>
-                            {projects.find((p) => p.id === s.project_id)?.name} — {s.scenario}
-                          </strong>
-                          <span className="badge badge-amber">Resilience {s.resilience_score}</span>
+                      ))}
+                      {scopedSims.slice(0, 2).map((s) => (
+                        <div key={s.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between" }}>
+                            <strong style={{ fontSize: 13 }}>
+                              {projects.find((p) => p.id === s.project_id)?.name} — {s.scenario}
+                            </strong>
+                            <span className="badge badge-amber">Resilience {s.resilience_score}</span>
+                          </div>
+                          <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{s.impact_summary}</div>
                         </div>
-                        <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{s.impact_summary}</div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {activeTopoEnv ? (
@@ -490,7 +529,10 @@ export function App() {
                       <div key={p.id} className="card card-hover" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
                         <div>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <strong style={{ fontSize: 16 }}>{p.name}</strong>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <img src={getProjectIconDataUrl(p)} alt="" width={24} height={24} style={{ borderRadius: 6 }} />
+                              <strong style={{ fontSize: 16 }}>{p.name}</strong>
+                            </div>
                             <code style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.slug}</code>
                           </div>
                           <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
@@ -605,16 +647,39 @@ export function App() {
                           </span>
                         </td>
                         <td style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          <button className="btn btn-sm" onClick={() => setSelectedTopoEnvId(e.id)}>
-                            Inspect Topology
+                          <button type="button" className="btn btn-sm" onClick={() => setSelectedTopoEnvId(e.id)}>
+                            Inspect
                           </button>
                           {NEXT_STATE[e.state] && (
                             <>
-                              <button className="btn btn-sm" onClick={() => void handleAdvance(e)}>
+                              <button type="button" className="btn btn-sm" onClick={() => void handleAdvance(e)}>
                                 Step → {NEXT_STATE[e.state]}
                               </button>
-                              <button className="btn btn-primary btn-sm" onClick={() => void handleAutoProvision(e)}>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleAutoProvision(e)}>
                                 Auto-Provision READY
+                              </button>
+                            </>
+                          )}
+                          {e.state === "READY" && (
+                            <>
+                              <button type="button" className="btn btn-sm" onClick={() => void handleLifecycle(e, "stop")}>
+                                Stop
+                              </button>
+                              <button type="button" className="btn btn-sm" onClick={() => void handleLifecycle(e, "reset")}>
+                                Reset
+                              </button>
+                              <button type="button" className="btn btn-sm" onClick={() => void handleLifecycle(e, "destroy")}>
+                                Destroy
+                              </button>
+                            </>
+                          )}
+                          {e.state === "STOPPED" && (
+                            <>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleLifecycle(e, "start")}>
+                                Start
+                              </button>
+                              <button type="button" className="btn btn-sm" onClick={() => void handleLifecycle(e, "destroy")}>
+                                Destroy
                               </button>
                             </>
                           )}
@@ -634,6 +699,7 @@ export function App() {
               testRuns={scopedTests}
               onRefresh={loadAll}
               onNotify={notify}
+              onError={setError}
             />
           )}
 
@@ -644,6 +710,7 @@ export function App() {
               simulations={scopedSims}
               onRefresh={loadAll}
               onNotify={notify}
+              onError={setError}
             />
           )}
 
@@ -653,6 +720,7 @@ export function App() {
               findings={scopedFindings}
               onRefresh={loadAll}
               onNotify={notify}
+              onError={setError}
             />
           )}
 
@@ -666,10 +734,18 @@ export function App() {
               reports={scopedReports}
               onRefresh={loadAll}
               onNotify={notify}
+              onError={setError}
             />
           )}
 
-          {section === "settings" && <SettingsView onRefresh={loadAll} onNotify={notify} />}
+          {section === "settings" && (
+            <SettingsView
+              onRefresh={loadAll}
+              onResetWorkspace={() => setActiveProjectId("")}
+              onNotify={notify}
+              onError={setError}
+            />
+          )}
         </main>
       </div>
 

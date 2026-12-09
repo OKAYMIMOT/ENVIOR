@@ -146,6 +146,15 @@ export const provisionEnvironmentAll = (environmentId: string) =>
     headers: ADMIN_HEADERS,
   });
 
+export const runEnvironmentLifecycle = (
+  environmentId: string,
+  action: "stop" | "start" | "reset" | "destroy",
+) =>
+  req<Environment>(`/api/v1/environments/${environmentId}/lifecycle/${action}`, {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+  });
+
 export const createTestRun = (payload: {
   environment_id: string;
   category: string;

@@ -96,6 +96,64 @@ def provision_environment_to_ready(
     return env
 
 
+@router.post("/environments/{environment_id}/lifecycle/{action}", response_model=EnvironmentRead)
+def run_environment_lifecycle_action(
+    environment_id: str,
+    action: str,
+    db: DbSession,
+    _role: EnvDeployRole,
+) -> Environment:
+    """Execute a multi-step lifecycle action (stop, start, reset, destroy) cleanly."""
+    env = db.get(Environment, environment_id)
+    if env is None:
+        raise HTTPException(status_code=404, detail="Environment not found.")
+    current = EnvironmentState(env.state)
+
+    if action == "stop":
+        steps = [EnvironmentState.STOPPING, EnvironmentState.STOPPED]
+    elif action == "start":
+        steps = [
+            EnvironmentState.PROVISIONING,
+            EnvironmentState.CONFIGURING,
+            EnvironmentState.DEPLOYING,
+            EnvironmentState.HEALTH_CHECK,
+            EnvironmentState.READY,
+        ]
+    elif action == "reset":
+        steps = [
+            EnvironmentState.RESETTING,
+            EnvironmentState.PROVISIONING,
+            EnvironmentState.CONFIGURING,
+            EnvironmentState.DEPLOYING,
+            EnvironmentState.HEALTH_CHECK,
+            EnvironmentState.READY,
+        ]
+    elif action == "destroy":
+        steps = [EnvironmentState.DESTROYING, EnvironmentState.DESTROYED]
+    else:
+        raise HTTPException(status_code=400, detail=f"Unsupported lifecycle action: {action}")
+
+    try:
+        for step_state in steps:
+            validate_transition(current, step_state)
+            current = step_state
+            env.state = step_state.value
+            db.add(
+                AuditEvent(
+                    actor="lifecycle-controller",
+                    action=f"environment.state.{step_state.value.lower()}",
+                    resource_type="environment",
+                    resource_id=env.id,
+                )
+            )
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    db.commit()
+    db.refresh(env)
+    return env
+
+
 @router.get("/test-runs", response_model=list[TestRunRead])
 def list_test_runs(db: DbSession, project_id: str | None = None) -> list[TestRun]:
     """List test runs, optionally filtered by project."""

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FileJson,
   FileText,
   Play,
   RefreshCw,
@@ -59,65 +60,68 @@ const SIM_PRESETS = [
   { scenario: "Auth Token Expiry Mid-Session", fault: "token-expiry" },
 ];
 
+function triggerBrowserDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function TestRunsView({
   environments,
   projects,
   testRuns,
   onRefresh,
   onNotify,
+  onError,
 }: {
   environments: Environment[];
   projects: Project[];
   testRuns: TestRun[];
   onRefresh: () => void;
   onNotify: (msg: string) => void;
+  onError: (msg: string) => void;
 }) {
-  const [envId, setEnvId] = useState(environments[0]?.id ?? "");
+  const [envId, setEnvId] = useState("");
   const [category, setCategory] = useState("integration");
   const [suite, setSuite] = useState("");
-  const [selectedRunId, setSelectedRunId] = useState<string | null>(testRuns[0]?.id ?? null);
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const selectedEnvId = envId || environments[0]?.id || "";
+  const selectedEnvId = environments.some((e) => e.id === envId) ? envId : (environments[0]?.id ?? "");
   const activeRun = testRuns.find((t) => t.id === selectedRunId) ?? testRuns[0] ?? null;
+  const projName = (pid: string) => projects.find((p) => p.id === pid)?.name ?? "Project";
 
-  const handleRun = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeRun = async (runSuite: string, runCat: string) => {
     if (!selectedEnvId) return;
     setBusy(true);
     try {
       const created = await createTestRun({
         environment_id: selectedEnvId,
-        category,
-        suite: suite.trim() || `${category}-suite`,
+        category: runCat,
+        suite: runSuite,
       });
-      setSuite("");
       setSelectedRunId(created.id);
       onNotify(`Test run '${created.suite}' (${created.category}) completed: ${created.status}.`);
       onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Test run failed");
     } finally {
       setBusy(false);
     }
   };
 
-  const runPreset = async (presetSuite: string, presetCat: string) => {
-    if (!selectedEnvId) return;
-    setBusy(true);
-    try {
-      const created = await createTestRun({
-        environment_id: selectedEnvId,
-        category: presetCat,
-        suite: presetSuite,
-      });
-      setSelectedRunId(created.id);
-      onNotify(`Advanced test '${created.suite}' (${created.category}) completed: ${created.status}.`);
-      onRefresh();
-    } finally {
-      setBusy(false);
-    }
+  const handleRun = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeRun(suite.trim() || `${category}-suite`, category);
+    setSuite("");
   };
-
-  const projName = (pid: string) => projects.find((p) => p.id === pid)?.name ?? "Project";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -129,15 +133,26 @@ export function TestRunsView({
       </div>
 
       <div className="card">
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+          <strong style={{ fontSize: 13 }}>Target Sandbox:</strong>
+          <select className="select" value={selectedEnvId} onChange={(e) => setEnvId(e.target.value)}>
+            {environments.map((env) => (
+              <option key={env.id} value={env.id}>
+                {projName(env.project_id)} / {env.name} ({env.state})
+              </option>
+            ))}
+          </select>
+        </div>
+
         <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>1-Click Advanced Test Suites</strong>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
           {ADVANCED_TEST_PRESETS.map((p) => (
             <button
               key={p.suite}
               type="button"
               className="btn btn-sm"
               disabled={busy || !selectedEnvId}
-              onClick={() => void runPreset(p.suite, p.category)}
+              onClick={() => void executeRun(p.suite, p.category)}
             >
               <Play size={12} color="var(--emerald)" /> {p.label}
               <span className="badge badge-indigo" style={{ marginLeft: 4 }}>{p.category}</span>
@@ -147,13 +162,6 @@ export function TestRunsView({
 
         <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>Custom Test Suite</strong>
         <form onSubmit={handleRun} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <select className="select" value={selectedEnvId} onChange={(e) => setEnvId(e.target.value)}>
-            {environments.map((env) => (
-              <option key={env.id} value={env.id}>
-                {projName(env.project_id)} / {env.name} ({env.state})
-              </option>
-            ))}
-          </select>
           <select className="select" value={category} onChange={(e) => setCategory(e.target.value)}>
             {TEST_CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
@@ -175,63 +183,80 @@ export function TestRunsView({
 
       <div className="grid-2">
         <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Suite</th>
-                <th>Category</th>
-                <th>Pass / Fail</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {testRuns.map((t) => {
-                const total = t.passed_count + t.failed_count || 1;
-                const pct = Math.round((t.passed_count / total) * 100);
-                return (
-                  <tr
-                    key={t.id}
-                    onClick={() => setSelectedRunId(t.id)}
-                    style={{
-                      cursor: "pointer",
-                      background: activeRun?.id === t.id ? "var(--accent-soft)" : undefined,
-                    }}
-                  >
-                    <td>
-                      <strong>{t.suite}</strong>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                        {projName(t.project_id)} · {t.commit_sha} · {t.duration_ms}ms
-                      </div>
-                    </td>
-                    <td>
-                      <span className="badge badge-indigo">{t.category}</span>
-                    </td>
-                    <td style={{ minWidth: 120 }}>
-                      <div style={{ fontSize: 11, marginBottom: 4 }}>
-                        {t.passed_count} passed / {t.failed_count} failed ({pct}%)
-                      </div>
-                      <div style={{ height: 6, background: "var(--rose-soft)", borderRadius: 99, overflow: "hidden" }}>
-                        <div style={{ width: `${pct}%`, height: "100%", background: "var(--emerald)" }} />
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge ${t.status === "PASSED" ? "badge-emerald" : "badge-rose"}`}>
-                        {t.status}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {testRuns.length === 0 ? (
+            <div style={{ padding: 20, fontSize: 13, color: "var(--text-muted)" }}>
+              No test runs yet. Click any 1-click advanced suite above to run your first test.
+            </div>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Suite</th>
+                  <th>Category</th>
+                  <th>Pass / Fail</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {testRuns.map((t) => {
+                  const total = t.passed_count + t.failed_count || 1;
+                  const pct = Math.round((t.passed_count / total) * 100);
+                  return (
+                    <tr
+                      key={t.id}
+                      onClick={() => setSelectedRunId(t.id)}
+                      style={{
+                        cursor: "pointer",
+                        background: activeRun?.id === t.id ? "var(--accent-soft)" : undefined,
+                      }}
+                    >
+                      <td>
+                        <strong>{t.suite}</strong>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                          {projName(t.project_id)} · {t.commit_sha} · {t.duration_ms}ms
+                        </div>
+                      </td>
+                      <td>
+                        <span className="badge badge-indigo">{t.category}</span>
+                      </td>
+                      <td style={{ minWidth: 120 }}>
+                        <div style={{ fontSize: 11, marginBottom: 4 }}>
+                          {t.passed_count} passed / {t.failed_count} failed ({pct}%)
+                        </div>
+                        <div style={{ height: 6, background: "var(--rose-soft)", borderRadius: 99, overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", background: "var(--emerald)" }} />
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${t.status === "PASSED" ? "badge-emerald" : "badge-rose"}`}>
+                          {t.status}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
 
         <div className="card">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-            <Terminal size={15} color="var(--sky)" />
-            <strong style={{ fontSize: 14 }}>
-              {activeRun ? `Execution Logs — ${activeRun.suite}` : "Select a test run"}
-            </strong>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Terminal size={15} color="var(--sky)" />
+              <strong style={{ fontSize: 14 }}>
+                {activeRun ? `Execution Logs — ${activeRun.suite}` : "Execution Logs"}
+              </strong>
+            </div>
+            {activeRun && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => triggerBrowserDownload(`${activeRun.suite}-logs.txt`, activeRun.logs, "text/plain")}
+              >
+                <Download size={12} /> Download Logs
+              </button>
+            )}
           </div>
           {activeRun ? (
             <>
@@ -253,19 +278,21 @@ export function SimulationsView({
   simulations,
   onRefresh,
   onNotify,
+  onError,
 }: {
   environments: Environment[];
   projects: Project[];
   simulations: SimulationRun[];
   onRefresh: () => void;
   onNotify: (msg: string) => void;
+  onError: (msg: string) => void;
 }) {
-  const [envId, setEnvId] = useState(environments[0]?.id ?? "");
+  const [envId, setEnvId] = useState("");
   const [scenario, setScenario] = useState("");
   const [faultType, setFaultType] = useState("503-outage");
   const [busy, setBusy] = useState(false);
 
-  const selectedEnvId = envId || environments[0]?.id || "";
+  const selectedEnvId = environments.some((e) => e.id === envId) ? envId : (environments[0]?.id ?? "");
   const projName = (pid: string) => projects.find((p) => p.id === pid)?.name ?? "Project";
 
   const triggerSim = async (scen: string, fault: string) => {
@@ -279,6 +306,8 @@ export function SimulationsView({
       });
       onNotify(`Simulation '${created.scenario}' completed (Resilience ${created.resilience_score}/100).`);
       onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Simulation failed");
     } finally {
       setBusy(false);
     }
@@ -294,11 +323,23 @@ export function SimulationsView({
       </div>
 
       <div className="card">
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
+          <strong style={{ fontSize: 13 }}>Target Sandbox:</strong>
+          <select className="select" value={selectedEnvId} onChange={(e) => setEnvId(e.target.value)}>
+            {environments.map((env) => (
+              <option key={env.id} value={env.id}>
+                {projName(env.project_id)} / {env.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>1-Click Chaos Scenario Presets</strong>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           {SIM_PRESETS.map((p) => (
             <button
               key={p.scenario}
+              type="button"
               className="btn btn-sm"
               disabled={busy || !selectedEnvId}
               onClick={() => void triggerSim(p.scenario, p.fault)}
@@ -316,13 +357,6 @@ export function SimulationsView({
           }}
           style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
         >
-          <select className="select" value={selectedEnvId} onChange={(e) => setEnvId(e.target.value)}>
-            {environments.map((env) => (
-              <option key={env.id} value={env.id}>
-                {projName(env.project_id)} / {env.name}
-              </option>
-            ))}
-          </select>
           <input
             className="input"
             style={{ minWidth: 240 }}
@@ -346,9 +380,13 @@ export function SimulationsView({
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        {simulations.map((sim) => (
-          <SimulationFlowCanvas key={sim.id} sim={sim} />
-        ))}
+        {simulations.length === 0 ? (
+          <div className="card" style={{ color: "var(--text-muted)", fontSize: 13 }}>
+            No simulations run yet. Click any 1-click chaos preset above to visualize resilience flow.
+          </div>
+        ) : (
+          simulations.map((sim) => <SimulationFlowCanvas key={sim.id} sim={sim} />)
+        )}
       </div>
     </div>
   );
@@ -359,45 +397,55 @@ export function SecurityView({
   findings,
   onRefresh,
   onNotify,
+  onError,
 }: {
   projects: Project[];
   findings: SecurityFinding[];
   onRefresh: () => void;
   onNotify: (msg: string) => void;
+  onError: (msg: string) => void;
 }) {
-  const [projId, setProjId] = useState(projects[0]?.id ?? "");
+  const [projId, setProjId] = useState("");
   const [severity, setSeverity] = useState("HIGH");
   const [component, setComponent] = useState("");
   const [title, setTitle] = useState("");
   const [remediation, setRemediation] = useState("");
 
-  const selectedProjId = projId || projects[0]?.id || "";
+  const selectedProjId = projects.some((p) => p.id === projId) ? projId : (projects[0]?.id ?? "");
   const openCount = findings.filter((f) => f.status === "OPEN").length;
   const highOrCrit = findings.filter((f) => f.status === "OPEN" && (f.severity === "CRITICAL" || f.severity === "HIGH")).length;
 
   const toggleFinding = async (f: SecurityFinding) => {
-    const next = f.status === "OPEN" ? "RESOLVED" : "OPEN";
-    await updateSecurityFinding(f.id, next);
-    onNotify(`Marked finding '${f.title}' as ${next}.`);
-    onRefresh();
+    try {
+      const next = f.status === "OPEN" ? "RESOLVED" : "OPEN";
+      await updateSecurityFinding(f.id, next);
+      onNotify(`Marked finding '${f.title}' as ${next}.`);
+      onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Failed to update finding");
+    }
   };
 
   const addFinding = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProjId) return;
-    await createSecurityFinding({
-      project_id: selectedProjId,
-      severity,
-      category: "sast",
-      component,
-      title,
-      remediation,
-    });
-    setComponent("");
-    setTitle("");
-    setRemediation("");
-    onNotify("Security finding recorded.");
-    onRefresh();
+    try {
+      await createSecurityFinding({
+        project_id: selectedProjId,
+        severity,
+        category: "sast",
+        component: component.trim(),
+        title: title.trim(),
+        remediation: remediation.trim(),
+      });
+      setComponent("");
+      setTitle("");
+      setRemediation("");
+      onNotify("Security finding recorded.");
+      onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Failed to record finding");
+    }
   };
 
   return (
@@ -445,48 +493,54 @@ export function SecurityView({
           <input className="input" placeholder="component (e.g. Dockerfile)" value={component} onChange={(e) => setComponent(e.target.value)} required />
           <input className="input" placeholder="finding title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           <input className="input" placeholder="remediation guidance" value={remediation} onChange={(e) => setRemediation(e.target.value)} />
-          <button className="btn btn-primary" type="submit">
+          <button className="btn btn-primary" type="submit" disabled={!selectedProjId}>
             <ShieldAlert size={14} /> Record Finding
           </button>
         </form>
       </div>
 
       <div className="card" style={{ padding: 0, overflowX: "auto" }}>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Severity</th>
-              <th>Finding &amp; Remediation</th>
-              <th>Component</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {findings.map((f) => (
-              <tr key={f.id}>
-                <td>
-                  <span className={`badge ${f.severity === "CRITICAL" || f.severity === "HIGH" ? "badge-rose" : f.severity === "MEDIUM" ? "badge-amber" : "badge-sky"}`}>
-                    {f.severity}
-                  </span>
-                </td>
-                <td>
-                  <strong>{f.title}</strong>
-                  <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{f.remediation}</div>
-                </td>
-                <td><code>{f.component}</code></td>
-                <td>
-                  <span className={`badge ${f.status === "RESOLVED" ? "badge-emerald" : "badge-amber"}`}>{f.status}</span>
-                </td>
-                <td>
-                  <button className="btn btn-sm" onClick={() => void toggleFinding(f)}>
-                    {f.status === "OPEN" ? "Mark Resolved" : "Reopen"}
-                  </button>
-                </td>
+        {findings.length === 0 ? (
+          <div style={{ padding: 20, fontSize: 13, color: "var(--text-muted)" }}>
+            Zero security findings logged. All scans clean.
+          </div>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Finding &amp; Remediation</th>
+                <th>Component</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {findings.map((f) => (
+                <tr key={f.id}>
+                  <td>
+                    <span className={`badge ${f.severity === "CRITICAL" || f.severity === "HIGH" ? "badge-rose" : f.severity === "MEDIUM" ? "badge-amber" : "badge-sky"}`}>
+                      {f.severity}
+                    </span>
+                  </td>
+                  <td>
+                    <strong>{f.title}</strong>
+                    <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>{f.remediation}</div>
+                  </td>
+                  <td><code>{f.component}</code></td>
+                  <td>
+                    <span className={`badge ${f.status === "RESOLVED" ? "badge-emerald" : "badge-amber"}`}>{f.status}</span>
+                  </td>
+                  <td>
+                    <button type="button" className="btn btn-sm" onClick={() => void toggleFinding(f)}>
+                      {f.status === "OPEN" ? "Mark Resolved" : "Reopen"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
@@ -510,9 +564,18 @@ export function ObservabilityView({
             CloudWatch telemetry, ECS resource health, and real-time control-plane audit events.
           </p>
         </div>
-        <a className="btn btn-sm" href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">
-          <ExternalLink size={13} /> Open Swagger API Docs
-        </a>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => triggerBrowserDownload("envior-audit-events.json", JSON.stringify(auditEvents, null, 2), "application/json")}
+          >
+            <Download size={13} /> Export Audit JSON
+          </button>
+          <a className="btn btn-sm" href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">
+            <ExternalLink size={13} /> Open Control Plane API
+          </a>
+        </div>
       </div>
 
       <div className="kpi-grid">
@@ -575,40 +638,36 @@ export function ReportsView({
   reports,
   onRefresh,
   onNotify,
+  onError,
 }: {
   projects: Project[];
   reports: ValidationReport[];
   onRefresh: () => void;
   onNotify: (msg: string) => void;
+  onError: (msg: string) => void;
 }) {
-  const [projId, setProjId] = useState(projects[0]?.id ?? "");
+  const [projId, setProjId] = useState("");
   const [version, setVersion] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(reports[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const selectedProjId = projId || projects[0]?.id || "";
+  const selectedProjId = projects.some((p) => p.id === projId) ? projId : (projects[0]?.id ?? "");
   const active = reports.find((r) => r.id === selectedId) ?? reports[0] ?? null;
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProjId) return;
-    const created = await generateReport({
-      project_id: selectedProjId,
-      version: version.trim() || "v1.0.0",
-    });
-    setVersion("");
-    setSelectedId(created.id);
-    onNotify(`Validation report generated: ${created.verdict} (${created.readiness_score}/100).`);
-    onRefresh();
-  };
-
-  const downloadMd = (r: ValidationReport) => {
-    const blob = new Blob([r.markdown_body], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `validation-report-${r.version}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const created = await generateReport({
+        project_id: selectedProjId,
+        version: version.trim() || "v1.0.0",
+      });
+      setVersion("");
+      setSelectedId(created.id);
+      onNotify(`Validation report generated: ${created.verdict} (${created.readiness_score}/100).`);
+      onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Failed to generate report");
+    }
   };
 
   return (
@@ -636,42 +695,61 @@ export function ReportsView({
 
       <div className="grid-2">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {reports.map((r) => (
-            <div
-              key={r.id}
-              className="card card-hover"
-              style={{
-                cursor: "pointer",
-                borderColor: active?.id === r.id ? "var(--accent)" : undefined,
-              }}
-              onClick={() => setSelectedId(r.id)}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong>
-                  {projects.find((p) => p.id === r.project_id)?.name ?? "Project"} · {r.version}
-                </strong>
-                <span className={`badge ${r.verdict === "APPROVED" ? "badge-emerald" : r.verdict === "BLOCKED" ? "badge-rose" : "badge-amber"}`}>
-                  <CheckCircle2 size={11} /> {r.verdict} ({r.readiness_score}/100)
-                </span>
-              </div>
-              <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--text-secondary)" }}>{r.summary}</p>
+          {reports.length === 0 ? (
+            <div className="card" style={{ color: "var(--text-muted)", fontSize: 13 }}>
+              No reports generated yet. Select a project above and click Generate Validation Report.
             </div>
-          ))}
+          ) : (
+            reports.map((r) => (
+              <div
+                key={r.id}
+                className="card card-hover"
+                style={{
+                  cursor: "pointer",
+                  borderColor: active?.id === r.id ? "var(--accent)" : undefined,
+                }}
+                onClick={() => setSelectedId(r.id)}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>
+                    {projects.find((p) => p.id === r.project_id)?.name ?? "Project"} · {r.version}
+                  </strong>
+                  <span className={`badge ${r.verdict === "APPROVED" ? "badge-emerald" : r.verdict === "BLOCKED" ? "badge-rose" : "badge-amber"}`}>
+                    <CheckCircle2 size={11} /> {r.verdict} ({r.readiness_score}/100)
+                  </span>
+                </div>
+                <p style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--text-secondary)" }}>{r.summary}</p>
+              </div>
+            ))
+          )}
         </div>
 
         <div className="card">
           {active ? (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, gap: 8, flexWrap: "wrap" }}>
                 <strong>Evidence Document ({active.version})</strong>
-                <button className="btn btn-sm" onClick={() => downloadMd(active)}>
-                  <Download size={13} /> Download .md
-                </button>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => triggerBrowserDownload(`validation-report-${active.version}.md`, active.markdown_body, "text/markdown")}
+                  >
+                    <Download size={13} /> Download .md
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => triggerBrowserDownload(`validation-report-${active.version}.json`, JSON.stringify(active, null, 2), "application/json")}
+                  >
+                    <FileJson size={13} /> Download .json
+                  </button>
+                </div>
               </div>
               <div className="log-box">{active.markdown_body}</div>
             </>
           ) : (
-            <p style={{ color: "var(--text-muted)" }}>Generate a report to inspect readiness evidence.</p>
+            <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Generate a report to inspect and download readiness evidence.</p>
           )}
         </div>
       </div>
@@ -681,15 +759,24 @@ export function ReportsView({
 
 export function SettingsView({
   onRefresh,
+  onResetWorkspace,
   onNotify,
+  onError,
 }: {
   onRefresh: () => void;
+  onResetWorkspace: () => void;
   onNotify: (msg: string) => void;
+  onError: (msg: string) => void;
 }) {
   const handleSeed = async () => {
-    await seedDemoWorkspace();
-    onNotify("Reset workspace to your 3 projects (Harborlight, MovingOn, FilmBrain) with clean READY sandboxes.");
-    onRefresh();
+    try {
+      await seedDemoWorkspace();
+      onResetWorkspace();
+      onNotify("Reset workspace to your 3 projects (Harborlight, MovingOn, FilmBrain) with clean READY sandboxes.");
+      onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Failed to reset workspace");
+    }
   };
 
   return (
@@ -736,7 +823,7 @@ export function SettingsView({
             <div><strong>S3 State &amp; Artifacts:</strong> <code>envior-tofu-state-528965473467</code> · <code>envior-artifacts-528965473467</code></div>
           </div>
           <div style={{ marginTop: 8 }}>
-            <button className="btn btn-primary" onClick={() => void handleSeed()}>
+            <button type="button" className="btn btn-primary" onClick={() => void handleSeed()}>
               <RefreshCw size={14} /> Reset Workspace to My Projects (Clean Slate)
             </button>
           </div>
