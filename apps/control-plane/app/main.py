@@ -6,10 +6,23 @@ from typing import Annotated
 
 from app.db import get_db
 from app.models import AuditEvent, Environment, Project
-from app.schemas import EnvironmentCreate, EnvironmentRead, ProjectCreate, ProjectRead
+from app.schemas import (
+    AuditEventRead,
+    EnvironmentCreate,
+    EnvironmentRead,
+    EnvironmentStateUpdate,
+    ProjectCreate,
+    ProjectRead,
+)
 from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from packages.common_models import (
+    EnvironmentState,
+    InvalidStateTransitionError,
+    validate_transition,
+)
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -102,3 +115,37 @@ def get_environment(environment_id: str, db: DbSession) -> Environment:
     if env is None:
         raise HTTPException(status_code=404, detail="Environment not found.")
     return env
+
+
+@app.patch("/api/v1/environments/{environment_id}/state", response_model=EnvironmentRead)
+def update_environment_state(
+    environment_id: str, payload: EnvironmentStateUpdate, db: DbSession
+) -> Environment:
+    """Transition an environment to a new lifecycle state."""
+    env = db.get(Environment, environment_id)
+    if env is None:
+        raise HTTPException(status_code=404, detail="Environment not found.")
+    try:
+        current = EnvironmentState(env.state)
+        target = EnvironmentState(payload.state)
+        validate_transition(current, target)
+    except (ValueError, InvalidStateTransitionError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    env.state = target.value
+    db.add(
+        AuditEvent(
+            actor="system",
+            action=f"environment.state.{target.value.lower()}",
+            resource_type="environment",
+            resource_id=env.id,
+        )
+    )
+    db.commit()
+    db.refresh(env)
+    return env
+
+
+@app.get("/api/v1/audit-events", response_model=list[AuditEventRead])
+def list_audit_events(db: DbSession) -> list[AuditEvent]:
+    """List recent audit events."""
+    return list(db.scalars(select(AuditEvent).order_by(AuditEvent.created_at.desc())))

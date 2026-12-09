@@ -42,3 +42,18 @@ class EnvironmentRead(BaseModel):
     region: str
     state: str
     created_at: datetime
+
+
+class EnvironmentStateUpdate(BaseModel):
+    state: str
+
+
+class AuditEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    actor: str
+    action: str
+    resource_type: str
+    resource_id: str
+    created_at: datetime
