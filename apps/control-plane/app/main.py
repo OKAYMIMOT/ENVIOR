@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from typing import Annotated
 
 from app.db import get_db
 from app.models import AuditEvent, Environment, Project
 from app.schemas import EnvironmentCreate, EnvironmentRead, ProjectCreate, ProjectRead
+from fastapi import Depends, FastAPI, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+DbSession = Annotated[Session, Depends(get_db)]
 
 app = FastAPI(
     title="Universal POC Lab Control Plane",
@@ -24,7 +27,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
-def create_project(payload: ProjectCreate, db: Session = Depends(get_db)) -> Project:
+def create_project(payload: ProjectCreate, db: DbSession) -> Project:
     """Register a new project."""
     existing = db.scalar(select(Project).where(Project.slug == payload.slug))
     if existing is not None:
@@ -46,7 +49,7 @@ def create_project(payload: ProjectCreate, db: Session = Depends(get_db)) -> Pro
 
 
 @app.get("/api/v1/projects", response_model=list[ProjectRead])
-def list_projects(db: Session = Depends(get_db)) -> list[Project]:
+def list_projects(db: DbSession) -> list[Project]:
     """List registered projects."""
     return list(db.scalars(select(Project).order_by(Project.created_at.desc())))
 
@@ -56,7 +59,7 @@ def list_projects(db: Session = Depends(get_db)) -> list[Project]:
     response_model=EnvironmentRead,
     status_code=status.HTTP_201_CREATED,
 )
-def create_environment(payload: EnvironmentCreate, db: Session = Depends(get_db)) -> Environment:
+def create_environment(payload: EnvironmentCreate, db: DbSession) -> Environment:
     """Request a new isolated environment."""
     project = db.get(Project, payload.project_id)
     if project is None:
@@ -78,6 +81,6 @@ def create_environment(payload: EnvironmentCreate, db: Session = Depends(get_db)
 
 
 @app.get("/api/v1/environments", response_model=list[EnvironmentRead])
-def list_environments(db: Session = Depends(get_db)) -> list[Environment]:
+def list_environments(db: DbSession) -> list[Environment]:
     """List environments."""
     return list(db.scalars(select(Environment).order_by(Environment.created_at.desc())))

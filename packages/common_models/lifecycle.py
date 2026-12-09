@@ -29,7 +29,9 @@ ALLOWED_TRANSITIONS: dict[EnvironmentState, frozenset[EnvironmentState]] = {
     EnvironmentState.REQUESTED: frozenset({EnvironmentState.VALIDATING, EnvironmentState.FAILED}),
     EnvironmentState.VALIDATING: frozenset({EnvironmentState.QUEUED, EnvironmentState.FAILED}),
     EnvironmentState.QUEUED: frozenset({EnvironmentState.PROVISIONING, EnvironmentState.FAILED}),
-    EnvironmentState.PROVISIONING: frozenset({EnvironmentState.CONFIGURING, EnvironmentState.FAILED}),
+    EnvironmentState.PROVISIONING: frozenset(
+        {EnvironmentState.CONFIGURING, EnvironmentState.FAILED}
+    ),
     EnvironmentState.CONFIGURING: frozenset({EnvironmentState.DEPLOYING, EnvironmentState.FAILED}),
     EnvironmentState.DEPLOYING: frozenset({EnvironmentState.HEALTH_CHECK, EnvironmentState.FAILED}),
     EnvironmentState.HEALTH_CHECK: frozenset({EnvironmentState.READY, EnvironmentState.FAILED}),
