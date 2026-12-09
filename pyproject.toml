@@ -35,3 +35,6 @@ packages = ["packages"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.setuptools.packages.find]
+include = ["packages*", "workers*"]
