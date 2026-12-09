@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
+from app.auth import require_permission
 from app.db import get_db
 from app.models import AuditEvent, Environment, Project
 from app.schemas import (
@@ -23,8 +24,12 @@ from packages.common_models import (
     InvalidStateTransitionError,
     validate_transition,
 )
+from packages.common_models.rbac import Permission, Role
 
 DbSession = Annotated[Session, Depends(get_db)]
+ProjectCreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
+EnvCreateRole = Annotated[Role, Depends(require_permission(Permission.ENV_CREATE))]
+EnvDeployRole = Annotated[Role, Depends(require_permission(Permission.ENV_DEPLOY))]
 
 app = FastAPI(
     title="Universal POC Lab Control Plane",
@@ -40,7 +45,9 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
-def create_project(payload: ProjectCreate, db: DbSession) -> Project:
+def create_project(
+    payload: ProjectCreate, db: DbSession, _role: ProjectCreateRole
+) -> Project:
     """Register a new project."""
     existing = db.scalar(select(Project).where(Project.slug == payload.slug))
     if existing is not None:
@@ -81,7 +88,9 @@ def get_project(project_id: str, db: DbSession) -> Project:
     response_model=EnvironmentRead,
     status_code=status.HTTP_201_CREATED,
 )
-def create_environment(payload: EnvironmentCreate, db: DbSession) -> Environment:
+def create_environment(
+    payload: EnvironmentCreate, db: DbSession, _role: EnvCreateRole
+) -> Environment:
     """Request a new isolated environment."""
     project = db.get(Project, payload.project_id)
     if project is None:
@@ -119,7 +128,10 @@ def get_environment(environment_id: str, db: DbSession) -> Environment:
 
 @app.patch("/api/v1/environments/{environment_id}/state", response_model=EnvironmentRead)
 def update_environment_state(
-    environment_id: str, payload: EnvironmentStateUpdate, db: DbSession
+    environment_id: str,
+    payload: EnvironmentStateUpdate,
+    db: DbSession,
+    _role: EnvDeployRole,
 ) -> Environment:
     """Transition an environment to a new lifecycle state."""
     env = db.get(Environment, environment_id)

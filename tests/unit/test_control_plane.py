@@ -46,6 +46,7 @@ def test_create_project_and_environment() -> None:
     proj = client.post(
         "/api/v1/projects",
         json={"slug": "harborlight", "name": "Harborlight", "owner_team": "platform"},
+        headers={"X-User-Role": "platform_admin"},
     )
     assert proj.status_code == 201
     project_id = proj.json()["id"]
@@ -53,6 +54,7 @@ def test_create_project_and_environment() -> None:
     env = client.post(
         "/api/v1/environments",
         json={"project_id": project_id, "name": "harborlight-dev"},
+        headers={"X-User-Role": "platform_admin"},
     )
     assert env.status_code == 201
     assert env.json()["state"] == "REQUESTED"
