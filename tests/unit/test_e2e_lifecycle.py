@@ -55,3 +55,21 @@ def test_full_poc_lifecycle_and_workers() -> None:
     actions = {e["action"] for e in events.json() if e["resource_id"] == env_id}
     assert "environment.requested" in actions
     assert "environment.state.ready" in actions
+
+    # 5. Dispatch testing, simulation, and reporting worker jobs
+    for job_type in ("testing", "simulation", "reporting"):
+        job_resp = client.post(
+            f"/api/v1/environments/{env_id}/jobs",
+            headers={"X-User-Role": "platform_admin"},
+            json={"job_type": job_type, "target": "default"},
+        )
+        assert job_resp.status_code == 202
+        assert job_resp.json()["status"] == "QUEUED"
+        assert job_resp.json()["job_type"] == job_type
+
+    bad_job = client.post(
+        f"/api/v1/environments/{env_id}/jobs",
+        headers={"X-User-Role": "platform_admin"},
+        json={"job_type": "invalid_type", "target": "default"},
+    )
+    assert bad_job.status_code == 400

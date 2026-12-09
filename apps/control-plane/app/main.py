@@ -183,7 +183,7 @@ def _execute_worker_job(environment_id: str, job_type: str, target: str) -> None
     elif job_type == "simulation":
         SimulationRunner().run(SimulationJobRequest(environment_id=environment_id, scenario=target))
     elif job_type == "reporting":
-        ReportingRunner().run(ReportJobRequest(environment_id=environment_id, format=target))
+        ReportingRunner().run(ReportJobRequest(environment_id=environment_id))
 
 
 @app.post(
