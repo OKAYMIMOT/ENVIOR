@@ -1,0 +1,33 @@
+schema_version: "1.0"
+project:
+  id: "web-application-template"
+  name: "Web Application"
+  description: "Frontend, API, and managed database"
+  owner_team: "platform-team"
+runtime:
+  provider: aws
+  orchestrator: ecs
+  deployment_file: docker-compose.yml
+environment:
+  type: sandbox
+  region: us-west-2
+  isolation: standard
+services:
+  - name: frontend
+    type: container
+  - name: backend
+    type: container
+  - name: database
+    type: managed_database
+network:
+  public_ingress: false
+  outbound_policy: restricted
+  project_isolation: true
+resources:
+  cpu_limit: 4
+  memory_limit: 8192
+  storage_limit_gb: 50
+lifecycle:
+  auto_stop: true
+  backup_enabled: true
+  retention_days: 30
