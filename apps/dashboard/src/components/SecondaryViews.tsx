@@ -18,6 +18,7 @@ import {
   createSimulation,
   createTestRun,
   generateReport,
+  runRepoSecurityScan,
   seedDemoWorkspace,
   updateSecurityFinding,
   type AuditEvent,
@@ -290,12 +291,13 @@ export function SimulationsView({
   const [envId, setEnvId] = useState("");
   const [scenario, setScenario] = useState("");
   const [faultType, setFaultType] = useState("503-outage");
+  const [targetUrl, setTargetUrl] = useState("");
   const [busy, setBusy] = useState(false);
 
   const selectedEnvId = environments.some((e) => e.id === envId) ? envId : (environments[0]?.id ?? "");
   const projName = (pid: string) => projects.find((p) => p.id === pid)?.name ?? "Project";
 
-  const triggerSim = async (scen: string, fault: string) => {
+  const triggerSim = async (scen: string, fault: string, url?: string) => {
     if (!selectedEnvId) return;
     setBusy(true);
     try {
@@ -303,6 +305,7 @@ export function SimulationsView({
         environment_id: selectedEnvId,
         scenario: scen,
         fault_type: fault,
+        target_url: url?.trim() || null,
       });
       onNotify(`Simulation '${created.scenario}' completed (Resilience ${created.resilience_score}/100).`);
       onRefresh();
@@ -332,6 +335,21 @@ export function SimulationsView({
               </option>
             ))}
           </select>
+          <input
+            className="input"
+            style={{ minWidth: 260 }}
+            placeholder="live HTTP URL (e.g. http://127.0.0.1:8000/health)"
+            value={targetUrl}
+            onChange={(e) => setTargetUrl(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={busy || !selectedEnvId}
+            onClick={() => void triggerSim("Live HTTP Burst Load", "http-load", targetUrl || "http://127.0.0.1:8000/health")}
+          >
+            <Zap size={13} /> {busy ? "Firing..." : "Run Live HTTP Load (30 reqs)"}
+          </button>
         </div>
 
         <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>1-Click Chaos Scenario Presets</strong>
@@ -410,10 +428,25 @@ export function SecurityView({
   const [component, setComponent] = useState("");
   const [title, setTitle] = useState("");
   const [remediation, setRemediation] = useState("");
+  const [scanning, setScanning] = useState(false);
 
   const selectedProjId = projects.some((p) => p.id === projId) ? projId : (projects[0]?.id ?? "");
   const openCount = findings.filter((f) => f.status === "OPEN").length;
   const highOrCrit = findings.filter((f) => f.status === "OPEN" && (f.severity === "CRITICAL" || f.severity === "HIGH")).length;
+
+  const handleLiveScan = async () => {
+    if (!selectedProjId) return;
+    setScanning(true);
+    try {
+      const found = await runRepoSecurityScan(selectedProjId);
+      onNotify(`Live repo security scan complete: ${found.length} finding(s) detected.`);
+      onRefresh();
+    } catch (e: unknown) {
+      onError(e instanceof Error ? e.message : "Security scan failed");
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const toggleFinding = async (f: SecurityFinding) => {
     try {
@@ -473,6 +506,25 @@ export function SecurityView({
           <div style={{ fontSize: 28, fontWeight: 700, marginTop: 4, color: "var(--emerald)" }}>
             {findings.length - openCount}
           </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <div>
+          <strong style={{ fontSize: 14 }}>Live Static Security &amp; Secret Scanner</strong>
+          <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 2 }}>
+            Scans your actual local repository files for exposed keys, unsafe subprocess calls, and open CIDR blocks.
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <select className="select" value={selectedProjId} onChange={(e) => setProjId(e.target.value)}>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <button type="button" className="btn btn-primary" disabled={scanning || !selectedProjId} onClick={() => void handleLiveScan()}>
+            <Shield size={14} /> {scanning ? "Scanning Repo..." : "Run Live Repo Scan"}
+          </button>
         </div>
       </div>
 

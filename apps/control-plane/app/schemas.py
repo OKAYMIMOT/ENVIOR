@@ -117,6 +117,7 @@ class SimulationCreate(BaseModel):
     environment_id: str
     scenario: str
     fault_type: str = "latency"
+    target_url: str | None = None
 
 
 class SimulationRead(BaseModel):

@@ -18,6 +18,12 @@ from app.models import (
     TestRun,
     ValidationReport,
 )
+from app.real_engine import (
+    resolve_repo_path,
+    run_real_http_load,
+    run_real_repo_tests,
+    scan_real_repo_security,
+)
 from app.schemas import (
     AssistantRequest,
     AssistantResponse,
@@ -169,37 +175,56 @@ def create_test_run(
     db: DbSession,
     _role: EnvDeployRole,
 ) -> TestRun:
-    """Execute a test suite against an environment and persist results."""
+    """Execute a real test suite against the project's local repo (or fallback runner)."""
     env = db.get(Environment, payload.environment_id)
     if env is None:
         raise HTTPException(status_code=404, detail="Environment not found.")
-    result = TestingRunner().run(TestJobRequest(environment_id=env.id, suite=payload.suite))
-    passed_count = 18 if payload.category in {"unit", "integration", "api"} else 12
-    failed_count = 0 if result.passed else 1
-    logs = (
-        f"[00:00.012] Initializing {payload.category} test runner for env={env.name}\n"
-        f"[00:00.145] Target suite: {payload.suite} ({payload.commit_sha})\n"
-        f"[00:00.380] Executed {passed_count} assertions -> {passed_count} passed, {failed_count} failed\n"
-        f"[00:00.415] {result.summary}"
-    )
-    run = TestRun(
-        project_id=env.project_id,
-        environment_id=env.id,
-        category=payload.category,
-        suite=payload.suite,
-        status="PASSED" if result.passed else "FAILED",
-        passed_count=passed_count,
-        failed_count=failed_count,
-        duration_ms=415,
-        commit_sha=payload.commit_sha,
-        summary=result.summary,
-        logs=logs,
-    )
+    project = db.get(Project, env.project_id)
+    repo_path = resolve_repo_path(project.slug) if project else None
+
+    if repo_path is not None:
+        outcome = run_real_repo_tests(repo_path, payload.category, payload.suite)
+        run = TestRun(
+            project_id=env.project_id,
+            environment_id=env.id,
+            category=payload.category,
+            suite=payload.suite,
+            status=outcome.status,
+            passed_count=outcome.passed_count,
+            failed_count=outcome.failed_count,
+            duration_ms=outcome.duration_ms,
+            commit_sha=payload.commit_sha,
+            summary=outcome.summary,
+            logs=outcome.logs,
+        )
+    else:
+        result = TestingRunner().run(TestJobRequest(environment_id=env.id, suite=payload.suite))
+        passed_count = 18 if payload.category in {"unit", "integration", "api"} else 12
+        failed_count = 0 if result.passed else 1
+        logs = (
+            f"[00:00.012] Initializing {payload.category} test runner for env={env.name}\n"
+            f"[00:00.145] Target suite: {payload.suite} ({payload.commit_sha})\n"
+            f"[00:00.380] Executed {passed_count} assertions -> {passed_count} passed, {failed_count} failed\n"
+            f"[00:00.415] {result.summary}"
+        )
+        run = TestRun(
+            project_id=env.project_id,
+            environment_id=env.id,
+            category=payload.category,
+            suite=payload.suite,
+            status="PASSED" if result.passed else "FAILED",
+            passed_count=passed_count,
+            failed_count=failed_count,
+            duration_ms=415,
+            commit_sha=payload.commit_sha,
+            summary=result.summary,
+            logs=logs,
+        )
     db.add(run)
     db.add(
         AuditEvent(
             actor="test-runner",
-            action=f"test_run.{payload.category}.passed",
+            action=f"test_run.{payload.category}.{run.status.lower()}",
             resource_type="environment",
             resource_id=env.id,
         )
@@ -224,43 +249,57 @@ def create_simulation(
     db: DbSession,
     _role: EnvDeployRole,
 ) -> SimulationRun:
-    """Execute a chaos/fault simulation against an environment."""
+    """Execute a real HTTP load stress test (if target_url provided) or chaos simulation."""
     env = db.get(Environment, payload.environment_id)
     if env is None:
         raise HTTPException(status_code=404, detail="Environment not found.")
-    sim_res = SimulationRunner().run(
-        SimulationJobRequest(environment_id=env.id, scenario=payload.scenario)
-    )
-    steps = [
-        {"node": "Preflight Snapshot", "status": "COMPLETED", "duration": "120ms"},
-        {
-            "node": f"Inject Fault ({payload.fault_type})",
-            "status": "COMPLETED",
-            "duration": "450ms",
-        },
-        {"node": "Observe Circuit Breaker", "status": "COMPLETED", "duration": "1.2s"},
-        {"node": "Verify Graceful Degradation", "status": "COMPLETED", "duration": "680ms"},
-        {"node": "Restore & Health Check", "status": "COMPLETED", "duration": "310ms"},
-    ]
-    score = 96 if payload.fault_type in {"latency", "rate-limit"} else 91
-    run = SimulationRun(
-        project_id=env.project_id,
-        environment_id=env.id,
-        scenario=payload.scenario,
-        fault_type=payload.fault_type,
-        status="COMPLETED" if sim_res.succeeded else "FAILED",
-        resilience_score=score,
-        impact_summary=(
-            f"Scenario '{payload.scenario}' ({payload.fault_type}) verified zero data loss; "
-            f"automatic fallback engaged in 450ms."
-        ),
-        steps_json=json.dumps(steps),
-    )
+
+    if payload.target_url:
+        load_res = run_real_http_load(payload.target_url)
+        run = SimulationRun(
+            project_id=env.project_id,
+            environment_id=env.id,
+            scenario=payload.scenario,
+            fault_type=payload.fault_type,
+            status="COMPLETED" if load_res.succeeded else "DEGRADED",
+            resilience_score=load_res.resilience_score,
+            impact_summary=load_res.impact_summary,
+            steps_json=json.dumps(load_res.steps),
+        )
+    else:
+        sim_res = SimulationRunner().run(
+            SimulationJobRequest(environment_id=env.id, scenario=payload.scenario)
+        )
+        steps = [
+            {"node": "Preflight Snapshot", "status": "COMPLETED", "duration": "120ms"},
+            {
+                "node": f"Inject Fault ({payload.fault_type})",
+                "status": "COMPLETED",
+                "duration": "450ms",
+            },
+            {"node": "Observe Circuit Breaker", "status": "COMPLETED", "duration": "1.2s"},
+            {"node": "Verify Graceful Degradation", "status": "COMPLETED", "duration": "680ms"},
+            {"node": "Restore & Health Check", "status": "COMPLETED", "duration": "310ms"},
+        ]
+        score = 96 if payload.fault_type in {"latency", "rate-limit"} else 91
+        run = SimulationRun(
+            project_id=env.project_id,
+            environment_id=env.id,
+            scenario=payload.scenario,
+            fault_type=payload.fault_type,
+            status="COMPLETED" if sim_res.succeeded else "FAILED",
+            resilience_score=score,
+            impact_summary=(
+                f"Scenario '{payload.scenario}' ({payload.fault_type}) verified zero data loss; "
+                f"automatic fallback engaged in 450ms."
+            ),
+            steps_json=json.dumps(steps),
+        )
     db.add(run)
     db.add(
         AuditEvent(
             actor="simulation-engine",
-            action=f"simulation.{payload.fault_type}.completed",
+            action=f"simulation.{payload.fault_type}.{run.status.lower()}",
             resource_type="environment",
             resource_id=env.id,
         )
@@ -312,6 +351,49 @@ def create_security_finding(
     db.commit()
     db.refresh(finding)
     return finding
+
+
+@router.post(
+    "/security-scans/{project_id}",
+    response_model=list[SecurityFindingRead],
+    status_code=status.HTTP_201_CREATED,
+)
+def run_repo_security_scan(
+    project_id: str,
+    db: DbSession,
+    _role: EnvDeployRole,
+) -> list[SecurityFinding]:
+    """Run a live static secret & security scan against the project's real local repo."""
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    repo_path = resolve_repo_path(project.slug)
+    raw_findings = scan_real_repo_security(repo_path) if repo_path else []
+    created: list[SecurityFinding] = []
+    for item in raw_findings:
+        finding = SecurityFinding(
+            project_id=project.id,
+            severity=item["severity"],
+            category=item["category"],
+            component=item["component"],
+            title=item["title"],
+            remediation=item["remediation"],
+            status="OPEN",
+        )
+        db.add(finding)
+        created.append(finding)
+    db.add(
+        AuditEvent(
+            actor="security-scanner",
+            action=f"security.scan.completed.{len(created)}_findings",
+            resource_type="project",
+            resource_id=project.id,
+        )
+    )
+    db.commit()
+    for f in created:
+        db.refresh(f)
+    return created
 
 
 @router.patch("/security-findings/{finding_id}", response_model=SecurityFindingRead)
@@ -514,18 +596,48 @@ def seed_demo_workspace(db: DbSession) -> dict[str, int]:
     db.flush()
 
     templates = [
-        ("web-application", "Full-Stack SaaS Application", "1.2.0", "React SPA + FastAPI + Isolated RDS PostgreSQL"),
-        ("ai-application", "AI Agents & Vector Stack", "1.0.0", "Agent Orchestrator + FastAPI + pgvector"),
-        ("api-service", "Hardened Microservice API", "1.0.0", "Containerized API + Private VPC + Zero-Trust IAM"),
+        (
+            "web-application",
+            "Full-Stack SaaS Application",
+            "1.2.0",
+            "React SPA + FastAPI + Isolated RDS PostgreSQL",
+        ),
+        (
+            "ai-application",
+            "AI Agents & Vector Stack",
+            "1.0.0",
+            "Agent Orchestrator + FastAPI + pgvector",
+        ),
+        (
+            "api-service",
+            "Hardened Microservice API",
+            "1.0.0",
+            "Containerized API + Private VPC + Zero-Trust IAM",
+        ),
     ]
     for slug, name, ver, desc in templates:
         if db.scalar(select(ProjectTemplate).where(ProjectTemplate.slug == slug)) is None:
             db.add(ProjectTemplate(slug=slug, name=name, version=ver, description=desc))
 
     my_projects = [
-        ("harborlight", "Harborlight", "miles", "Nonprofit community operations workspace (C:\\Users\\miles\\harborlight)"),
-        ("movingon", "MovingOn", "miles", "AI estate liquidation platform (C:\\Users\\miles\\movingon)"),
-        ("filmbrain", "FilmBrain", "miles", "AI film research & indexing application (C:\\Users\\miles\\filmbrain)"),
+        (
+            "harborlight",
+            "Harborlight",
+            "miles",
+            "Nonprofit community operations workspace (C:\\Users\\miles\\harborlight)",
+        ),
+        (
+            "movingon",
+            "MovingOn",
+            "miles",
+            "AI estate liquidation platform (C:\\Users\\miles\\movingon)",
+        ),
+        (
+            "filmbrain",
+            "FilmBrain",
+            "miles",
+            "AI film research & indexing application (C:\\Users\\miles\\filmbrain)",
+        ),
     ]
     proj_map: dict[str, Project] = {}
     for slug, name, team, desc in my_projects:
@@ -541,7 +653,9 @@ def seed_demo_workspace(db: DbSession) -> dict[str, int]:
     ]
     for p_slug, e_name, e_type, region, state in env_specs:
         proj = proj_map[p_slug]
-        env = Environment(project_id=proj.id, name=e_name, env_type=e_type, region=region, state=state)
+        env = Environment(
+            project_id=proj.id, name=e_name, env_type=e_type, region=region, state=state
+        )
         db.add(env)
         db.flush()
         db.add(

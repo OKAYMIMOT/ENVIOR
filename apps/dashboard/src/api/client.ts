@@ -166,7 +166,14 @@ export const createSimulation = (payload: {
   environment_id: string;
   scenario: string;
   fault_type: string;
+  target_url?: string | null;
 }) => req<SimulationRun>("/api/v1/simulations", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const runRepoSecurityScan = (projectId: string) =>
+  req<SecurityFinding[]>(`/api/v1/security-scans/${projectId}`, {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+  });
 
 export const createSecurityFinding = (payload: {
   project_id: string;

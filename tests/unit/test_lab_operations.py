@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
+
+os.environ["ENVIOR_DISABLE_REAL_EXEC"] = "1"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
