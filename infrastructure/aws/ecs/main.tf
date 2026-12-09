@@ -413,3 +413,21 @@ output "rds_endpoint" {
 output "db_secret_arn" {
   value = aws_secretsmanager_secret.db_url.arn
 }
+
+resource "aws_sqs_queue" "jobs_dlq" {
+  name                      = "envior-${var.environment_name}-jobs-dlq"
+  message_retention_seconds = 1209600
+}
+
+resource "aws_sqs_queue" "jobs" {
+  name                       = "envior-${var.environment_name}-jobs"
+  visibility_timeout_seconds = 300
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.jobs_dlq.arn
+    maxReceiveCount     = 3
+  })
+}
+
+output "jobs_queue_url" {
+  value = aws_sqs_queue.jobs.url
+}
