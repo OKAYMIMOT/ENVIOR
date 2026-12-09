@@ -443,246 +443,57 @@ def analyze_workspace(payload: AssistantRequest, db: DbSession) -> AssistantResp
 
 @router.post("/demo/seed", status_code=status.HTTP_201_CREATED)
 def seed_demo_workspace(db: DbSession) -> dict[str, int]:
-    """Idempotently populate realistic enterprise POC Lab data."""
+    """Reset workspace to only the user's real projects with clean READY sandboxes (no fake runs)."""
+    from sqlalchemy import delete
+
+    db.execute(delete(ValidationReport))
+    db.execute(delete(SecurityFinding))
+    db.execute(delete(SimulationRun))
+    db.execute(delete(TestRun))
+    db.execute(delete(AuditEvent))
+    db.execute(delete(Environment))
+    db.execute(delete(Project))
+    db.flush()
+
     templates = [
-        (
-            "web-application",
-            "Full-Stack SaaS Application",
-            "1.2.0",
-            "React SPA + FastAPI + Isolated RDS PostgreSQL + Mock Mail",
-        ),
-        (
-            "ai-application",
-            "AI Agents & Vector Stack",
-            "1.0.0",
-            "Agent Orchestrator + FastAPI + pgvector + Mock LLM Gateway",
-        ),
-        (
-            "trading",
-            "Algorithmic Trading Sandbox",
-            "1.1.0",
-            "Webhooks + Broker Simulator + Low-Latency Execution Engine",
-        ),
-        (
-            "api-service",
-            "Hardened Microservice API",
-            "1.0.0",
-            "Containerized API + Private VPC + Zero-Trust IAM",
-        ),
+        ("web-application", "Full-Stack SaaS Application", "1.2.0", "React SPA + FastAPI + Isolated RDS PostgreSQL"),
+        ("ai-application", "AI Agents & Vector Stack", "1.0.0", "Agent Orchestrator + FastAPI + pgvector"),
+        ("api-service", "Hardened Microservice API", "1.0.0", "Containerized API + Private VPC + Zero-Trust IAM"),
     ]
     for slug, name, ver, desc in templates:
         if db.scalar(select(ProjectTemplate).where(ProjectTemplate.slug == slug)) is None:
             db.add(ProjectTemplate(slug=slug, name=name, version=ver, description=desc))
 
-    demo_projects = [
-        (
-            "harborlight",
-            "Harborlight",
-            "core-platform",
-            "Nonprofit community operations workspace (Frontend, API, PostgreSQL, AI services)",
-        ),
-        (
-            "movingon",
-            "MovingOn",
-            "commerce-ai",
-            "AI estate liquidation platform with automated inventory processing",
-        ),
-        (
-            "filmbrain",
-            "FilmBrain",
-            "applied-ai",
-            "AI film research & semantic scene indexing workspace",
-        ),
-        (
-            "trading-bot",
-            "Trading Systems",
-            "quant",
-            "Algorithmic trading infrastructure with broker simulator & webhooks",
-        ),
+    my_projects = [
+        ("harborlight", "Harborlight", "miles", "Nonprofit community operations workspace (C:\\Users\\miles\\harborlight)"),
+        ("movingon", "MovingOn", "miles", "AI estate liquidation platform (C:\\Users\\miles\\movingon)"),
+        ("filmbrain", "FilmBrain", "miles", "AI film research & indexing application (C:\\Users\\miles\\filmbrain)"),
     ]
     proj_map: dict[str, Project] = {}
-    for slug, name, team, desc in demo_projects:
-        existing = db.scalar(select(Project).where(Project.slug == slug))
-        if existing is None:
-            existing = Project(slug=slug, name=name, owner_team=team, description=desc)
-            db.add(existing)
-            db.flush()
-            db.add(
-                AuditEvent(
-                    actor="platform_admin",
-                    action="project.created",
-                    resource_type="project",
-                    resource_id=existing.id,
-                )
-            )
-        proj_map[slug] = existing
+    for slug, name, team, desc in my_projects:
+        proj = Project(slug=slug, name=name, owner_team=team, description=desc)
+        db.add(proj)
+        db.flush()
+        proj_map[slug] = proj
 
     env_specs = [
-        ("harborlight", "harborlight-prod-sim", "sandbox", "us-west-2", "READY"),
-        ("harborlight", "harborlight-e2e-pr42", "ephemeral", "us-west-2", "READY"),
-        ("movingon", "movingon-inventory-lab", "sandbox", "us-west-2", "READY"),
-        ("filmbrain", "filmbrain-vector-eval", "sandbox", "us-west-2", "PROVISIONING"),
-        ("trading-bot", "broker-sim-paper-1", "isolated", "us-west-2", "READY"),
+        ("harborlight", "harborlight-lab", "sandbox", "us-west-2", "READY"),
+        ("movingon", "movingon-lab", "sandbox", "us-west-2", "READY"),
+        ("filmbrain", "filmbrain-lab", "sandbox", "us-west-2", "READY"),
     ]
-    env_map: dict[str, Environment] = {}
     for p_slug, e_name, e_type, region, state in env_specs:
         proj = proj_map[p_slug]
-        existing_env = db.scalar(
-            select(Environment).where(Environment.project_id == proj.id, Environment.name == e_name)
-        )
-        if existing_env is None:
-            existing_env = Environment(
-                project_id=proj.id, name=e_name, env_type=e_type, region=region, state=state
-            )
-            db.add(existing_env)
-            db.flush()
-            db.add(
-                AuditEvent(
-                    actor="provisioner",
-                    action=f"environment.state.{state.lower()}",
-                    resource_type="environment",
-                    resource_id=existing_env.id,
-                )
-            )
-        env_map[e_name] = existing_env
-
-    if not list(db.scalars(select(TestRun))):
-        h_env = env_map["harborlight-prod-sim"]
-        m_env = env_map["movingon-inventory-lab"]
-        t_env = env_map["broker-sim-paper-1"]
-        db.add_all(
-            [
-                TestRun(
-                    project_id=h_env.project_id,
-                    environment_id=h_env.id,
-                    category="integration",
-                    suite="auth-and-donations",
-                    status="PASSED",
-                    passed_count=42,
-                    failed_count=0,
-                    duration_ms=1280,
-                    commit_sha="a72f730",
-                    summary="All 42 Harborlight integration assertions passed across API + RDS.",
-                    logs="[00:00.11] Booted isolated PostgreSQL fixture\n[00:00.84] Verified OIDC/MFA login & RBAC scopes\n[00:01.28] 42 passed, 0 failed",
-                ),
-                TestRun(
-                    project_id=m_env.project_id,
-                    environment_id=m_env.id,
-                    category="e2e",
-                    suite="inventory-checkout",
-                    status="PASSED",
-                    passed_count=27,
-                    failed_count=0,
-                    duration_ms=2150,
-                    commit_sha="45815a6",
-                    summary="End-to-end estate listing & checkout flows passed.",
-                    logs="[00:00.20] Seeded 150 mock estate items\n[00:01.70] Verified webhook settlement\n[00:02.15] 27 passed, 0 failed",
-                ),
-                TestRun(
-                    project_id=t_env.project_id,
-                    environment_id=t_env.id,
-                    category="performance",
-                    suite="order-burst-500rps",
-                    status="FAILED",
-                    passed_count=19,
-                    failed_count=1,
-                    duration_ms=3410,
-                    commit_sha="81353aa",
-                    summary="p99 latency exceeded 250ms threshold (observed 312ms) under 500 RPS burst.",
-                    logs="[00:00.05] Ramping virtual traders to 500 RPS\n[00:02.90] WARN: DB pool saturation at 94%\n[00:03.41] FAIL: assert p99_ms < 250 (actual: 312ms)",
-                ),
-            ]
-        )
-
-    if not list(db.scalars(select(SimulationRun))):
-        h_env = env_map["harborlight-prod-sim"]
-        m_env = env_map["movingon-inventory-lab"]
-        steps_default = json.dumps(
-            [
-                {"node": "Validate Budget", "status": "COMPLETED", "duration": "85ms"},
-                {"node": "Inject Fault", "status": "COMPLETED", "duration": "410ms"},
-                {"node": "Circuit Breaker Open", "status": "COMPLETED", "duration": "920ms"},
-                {"node": "Fallback Queue Active", "status": "COMPLETED", "duration": "640ms"},
-                {"node": "Auto-Recovery Verified", "status": "COMPLETED", "duration": "290ms"},
-            ]
-        )
-        db.add_all(
-            [
-                SimulationRun(
-                    project_id=h_env.project_id,
-                    environment_id=h_env.id,
-                    scenario="Payment Provider Outage",
-                    fault_type="503-outage",
-                    status="COMPLETED",
-                    resilience_score=97,
-                    impact_summary="Donations queued cleanly in SQS DLQ; zero user-facing 500 errors.",
-                    steps_json=steps_default,
-                ),
-                SimulationRun(
-                    project_id=m_env.project_id,
-                    environment_id=m_env.id,
-                    scenario="Inventory Reaches Zero Race",
-                    fault_type="concurrency-spike",
-                    status="COMPLETED",
-                    resilience_score=94,
-                    impact_summary="Optimistic locking prevented overselling across 200 concurrent buyers.",
-                    steps_json=steps_default,
-                ),
-            ]
-        )
-
-    if not list(db.scalars(select(SecurityFinding))):
-        h_id = proj_map["harborlight"].id
-        f_id = proj_map["filmbrain"].id
-        t_id = proj_map["trading-bot"].id
-        db.add_all(
-            [
-                SecurityFinding(
-                    project_id=f_id,
-                    severity="HIGH",
-                    category="dependency",
-                    component="pillow==10.2.0",
-                    title="Heap buffer overflow in image decoder (CVE-2024-28219)",
-                    remediation="Upgrade pillow to >= 10.3.0 in requirements.txt and rebuild container.",
-                    status="OPEN",
-                ),
-                SecurityFinding(
-                    project_id=t_id,
-                    severity="MEDIUM",
-                    category="iac",
-                    component="ecs-task-sg",
-                    title="Egress rule allows unrestricted 0.0.0.0/0 outbound traffic",
-                    remediation="Restrict outbound HTTPS to approved broker API CIDR blocks or VPC endpoints.",
-                    status="OPEN",
-                ),
-                SecurityFinding(
-                    project_id=h_id,
-                    severity="LOW",
-                    category="sast",
-                    component="apps/api/webhooks.py",
-                    title="Missing explicit timeout on outbound HTTP client",
-                    remediation="Pass timeout=10.0 to httpx.AsyncClient calls.",
-                    status="RESOLVED",
-                ),
-            ]
-        )
-
-    if not list(db.scalars(select(ValidationReport))):
-        h_proj = proj_map["harborlight"]
+        env = Environment(project_id=proj.id, name=e_name, env_type=e_type, region=region, state=state)
+        db.add(env)
+        db.flush()
         db.add(
-            ValidationReport(
-                project_id=h_proj.id,
-                environment_id=env_map["harborlight-prod-sim"].id,
-                version="v1.4.0",
-                verdict="APPROVED",
-                readiness_score=97,
-                summary="APPROVED: 100.0% test pass rate across 42 assertions, 97/100 chaos resilience, 0 open critical/high findings.",
-                markdown_body="# Validation Report — Harborlight (v1.4.0)\n\n**Verdict:** `APPROVED` (97/100)\n\nAll integration, security, and payment-outage simulations passed.",
+            AuditEvent(
+                actor="workspace-init",
+                action="environment.ready",
+                resource_type="environment",
+                resource_id=env.id,
             )
         )
 
     db.commit()
-    return {
-        "projects": len(proj_map),
-        "environments": len(env_map),
-    }
+    return {"projects": len(proj_map), "environments": len(env_specs)}

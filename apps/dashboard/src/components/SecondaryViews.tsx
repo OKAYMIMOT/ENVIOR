@@ -40,6 +40,16 @@ const TEST_CATEGORIES = [
   { id: "acceptance", label: "Acceptance", desc: "Business requirement sign-off" },
 ];
 
+const ADVANCED_TEST_PRESETS = [
+  { suite: "auth-mfa-rbac-penetration", category: "security", label: "Auth, MFA & RBAC Penetration" },
+  { suite: "tenant-isolation-sqli-guard", category: "security", label: "Tenant Isolation & SQLi Guard" },
+  { suite: "500rps-db-pool-saturation", category: "performance", label: "500 RPS Load & DB Saturation" },
+  { suite: "full-user-journey-e2e", category: "e2e", label: "Full User Journey E2E" },
+  { suite: "api-contract-schema-regression", category: "api", label: "API Contract & Schema Regression" },
+  { suite: "circuit-breaker-crash-recovery", category: "resilience", label: "Circuit Breaker & Crash Recovery" },
+  { suite: "release-acceptance-gate", category: "acceptance", label: "Release Acceptance Gate" },
+];
+
 const SIM_PRESETS = [
   { scenario: "Payment Provider Outage", fault: "503-outage" },
   { scenario: "Database Connection Drop", fault: "db-failover" },
@@ -90,6 +100,23 @@ export function TestRunsView({
     }
   };
 
+  const runPreset = async (presetSuite: string, presetCat: string) => {
+    if (!selectedEnvId) return;
+    setBusy(true);
+    try {
+      const created = await createTestRun({
+        environment_id: selectedEnvId,
+        category: presetCat,
+        suite: presetSuite,
+      });
+      setSelectedRunId(created.id);
+      onNotify(`Advanced test '${created.suite}' (${created.category}) completed: ${created.status}.`);
+      onRefresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const projName = (pid: string) => projects.find((p) => p.id === pid)?.name ?? "Project";
 
   return (
@@ -97,12 +124,28 @@ export function TestRunsView({
       <div>
         <h1 style={{ margin: 0, fontSize: 22 }}>Test Runs — Control Room</h1>
         <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
-          Execute unified unit, integration, E2E, performance, and security suites without configuring individual frameworks.
+          Select one of your project sandboxes and run advanced security, performance, E2E, resilience, or acceptance test suites.
         </p>
       </div>
 
       <div className="card">
-        <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>Run Automated Test Suite</strong>
+        <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>1-Click Advanced Test Suites</strong>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+          {ADVANCED_TEST_PRESETS.map((p) => (
+            <button
+              key={p.suite}
+              type="button"
+              className="btn btn-sm"
+              disabled={busy || !selectedEnvId}
+              onClick={() => void runPreset(p.suite, p.category)}
+            >
+              <Play size={12} color="var(--emerald)" /> {p.label}
+              <span className="badge badge-indigo" style={{ marginLeft: 4 }}>{p.category}</span>
+            </button>
+          ))}
+        </div>
+
+        <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>Custom Test Suite</strong>
         <form onSubmit={handleRun} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <select className="select" value={selectedEnvId} onChange={(e) => setEnvId(e.target.value)}>
             {environments.map((env) => (
@@ -645,7 +688,7 @@ export function SettingsView({
 }) {
   const handleSeed = async () => {
     await seedDemoWorkspace();
-    onNotify("Loaded full enterprise demo dataset (Harborlight, MovingOn, FilmBrain, Trading Systems).");
+    onNotify("Reset workspace to your 3 projects (Harborlight, MovingOn, FilmBrain) with clean READY sandboxes.");
     onRefresh();
   };
 
@@ -694,7 +737,7 @@ export function SettingsView({
           </div>
           <div style={{ marginTop: 8 }}>
             <button className="btn btn-primary" onClick={() => void handleSeed()}>
-              <RefreshCw size={14} /> Seed / Refresh Enterprise Demo Data
+              <RefreshCw size={14} /> Reset Workspace to My Projects (Clean Slate)
             </button>
           </div>
         </div>
