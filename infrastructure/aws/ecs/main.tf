@@ -67,6 +67,68 @@ resource "aws_ecr_repository" "dashboard" {
   force_delete         = true
 }
 
+resource "aws_ecs_task_definition" "control_plane" {
+  family                   = "envior-${var.environment_name}-control-plane"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "control-plane"
+      image     = "${aws_ecr_repository.control_plane.repository_url}:latest"
+      essential = true
+      portMappings = [
+        {
+          containerPort = 8000
+          protocol      = "tcp"
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.control_plane.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "control-plane"
+        }
+      }
+    }
+  ])
+}
+
+resource "aws_ecs_task_definition" "dashboard" {
+  family                   = "envior-${var.environment_name}-dashboard"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "dashboard"
+      image     = "${aws_ecr_repository.dashboard.repository_url}:latest"
+      essential = true
+      portMappings = [
+        {
+          containerPort = 80
+          protocol      = "tcp"
+        }
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.control_plane.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "dashboard"
+        }
+      }
+    }
+  ])
+}
+
 output "cluster_arn" {
   value = aws_ecs_cluster.envior.arn
 }

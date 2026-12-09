@@ -1,0 +1,50 @@
+name: CD - Build & Push to ECR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - "workers/**"
+      - ".github/workflows/cd-ecr.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-west-2
+      ECR_REGISTRY: 528965473467.dkr.ecr.us-west-2.amazonaws.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Control Plane
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
+          docker build -t $ECR_REGISTRY/envior-control-plane:${{ github.sha }} -t $ECR_REGISTRY/envior-control-plane:latest -f apps/control-plane/Dockerfile .
+          docker push $ECR_REGISTRY/envior-control-plane:${{ github.sha }}
+          docker push $ECR_REGISTRY/envior-control-plane:latest
+
+      - name: Build and push Dashboard
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
+          docker build -t $ECR_REGISTRY/envior-dashboard:${{ github.sha }} -t $ECR_REGISTRY/envior-dashboard:latest -f apps/dashboard/Dockerfile .
+          docker push $ECR_REGISTRY/envior-dashboard:${{ github.sha }}
+          docker push $ECR_REGISTRY/envior-dashboard:latest
