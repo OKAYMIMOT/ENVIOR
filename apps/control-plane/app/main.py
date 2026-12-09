@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """FastAPI Control Plane entrypoint."""
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ from app.schemas import (
 )
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -44,7 +47,75 @@ app = FastAPI(
     title="Universal POC Lab Control Plane",
     version="0.1.0",
     description="Central control plane for isolated POC environments.",
+    docs_url=None,
 )
+
+_DOCS_CUSTOM_CSS = """
+<style>
+  html, body { background: #090b10 !important; color: #f1f5f9 !important; margin: 0; font-family: Inter, system-ui, sans-serif; }
+  .poc-topbar {
+    height: 54px; background: #0d1017; border-bottom: 1px solid #1f2636;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .poc-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: #f1f5f9; }
+  .poc-logo {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: linear-gradient(135deg, #6366f1, #38bdf8);
+    display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;
+  }
+  .poc-pill {
+    background: rgba(16, 185, 129, 0.14); color: #10b981; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .poc-link {
+    background: #6366f1; color: #fff !important; text-decoration: none;
+    padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+  }
+  .swagger-ui { background: #090b10 !important; color: #f1f5f9 !important; max-width: 1200px; margin: 0 auto; padding-bottom: 48px; }
+  .swagger-ui .topbar { display: none !important; }
+  .swagger-ui .info .title, .swagger-ui .info p, .swagger-ui .info li, .swagger-ui .opblock-tag,
+  .swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-description,
+  .swagger-ui label, .swagger-ui .parameter__name, .swagger-ui .parameter__type,
+  .swagger-ui table thead tr th, .swagger-ui table tbody tr td, .swagger-ui .response-col_status,
+  .swagger-ui .model-title, .swagger-ui .model { color: #e2e8f0 !important; }
+  .swagger-ui .scheme-container, .swagger-ui .opblock-section-header, .swagger-ui .models {
+    background: #121620 !important; border: 1px solid #1f2636 !important; border-radius: 10px; box-shadow: none !important;
+  }
+  .swagger-ui .opblock { background: #121620 !important; border: 1px solid #1f2636 !important; border-radius: 8px; }
+  .swagger-ui input, .swagger-ui textarea, .swagger-ui select {
+    background: #090b10 !important; color: #f1f5f9 !important; border: 1px solid #2d374c !important; border-radius: 6px;
+  }
+  .swagger-ui .btn { background: #181e2c !important; color: #f1f5f9 !important; border-color: #2d374c !important; border-radius: 6px; }
+  .swagger-ui .btn.execute { background: #6366f1 !important; border-color: #6366f1 !important; color: #fff !important; }
+  .swagger-ui svg { fill: #94a3b8 !important; }
+</style>
+<div class="poc-topbar">
+  <div class="poc-brand">
+    <span class="poc-logo">E</span>
+    <span>POC LAB · Control Plane API</span>
+    <span class="poc-pill">Platform online</span>
+  </div>
+  <a class="poc-link" href="http://127.0.0.1:5173/">← Back to POC Lab Dashboard</a>
+</div>
+"""
+
+
+@app.get("/", include_in_schema=False)
+def root_redirect() -> RedirectResponse:
+    """Redirect root to the dark-themed Control Plane API Docs."""
+    return RedirectResponse(url="/docs")
+
+
+@app.get("/docs", include_in_schema=False)
+def custom_swagger_ui() -> HTMLResponse:
+    """Serve Swagger UI styled to match the POC Lab dark theme."""
+    base = get_swagger_ui_html(
+        openapi_url=app.openapi_url or "/openapi.json",
+        title="POC Lab — Control Plane API",
+    )
+    html = base.body.decode("utf-8").replace("<body>", f"<body>{_DOCS_CUSTOM_CSS}", 1)
+    return HTMLResponse(content=html)
 
 
 @app.on_event("startup")
