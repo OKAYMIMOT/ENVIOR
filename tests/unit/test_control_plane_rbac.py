@@ -20,9 +20,7 @@ def test_require_permission_allows_and_denies() -> None:
         return {"ok": "yes"}
 
     client = TestClient(mini_app)
-    assert (
-        client.get("/admin-only", headers={"X-User-Role": "read_only_viewer"}).status_code == 403
-    )
+    assert client.get("/admin-only", headers={"X-User-Role": "read_only_viewer"}).status_code == 403
     assert client.get("/admin-only", headers={"X-User-Role": "platform_admin"}).status_code == 200
 
 

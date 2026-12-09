@@ -58,9 +58,7 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
-def create_project(
-    payload: ProjectCreate, db: DbSession, _role: ProjectCreateRole
-) -> Project:
+def create_project(payload: ProjectCreate, db: DbSession, _role: ProjectCreateRole) -> Project:
     """Register a new project."""
     existing = db.scalar(select(Project).where(Project.slug == payload.slug))
     if existing is not None:
