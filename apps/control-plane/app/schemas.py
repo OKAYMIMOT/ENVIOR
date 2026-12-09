@@ -68,3 +68,21 @@ class JobDispatchResponse(BaseModel):
     environment_id: str
     job_type: str
     status: str
+
+
+class TemplateCreate(BaseModel):
+    slug: str
+    name: str
+    version: str = "1.0.0"
+    description: str = ""
+
+
+class TemplateRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    slug: str
+    name: str
+    version: str
+    description: str
+    created_at: datetime

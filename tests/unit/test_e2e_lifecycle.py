@@ -73,3 +73,14 @@ def test_full_poc_lifecycle_and_workers() -> None:
         json={"job_type": "invalid_type", "target": "default"},
     )
     assert bad_job.status_code == 400
+
+    # 6. Register and list project templates
+    tpl_resp = client.post(
+        "/api/v1/templates",
+        headers=ADMIN_HEADERS,
+        json={"slug": "web-application", "name": "Web Application", "version": "1.0.0"},
+    )
+    assert tpl_resp.status_code == 201
+    tpl_list = client.get("/api/v1/templates")
+    assert tpl_list.status_code == 200
+    assert any(t["slug"] == "web-application" for t in tpl_list.json())

@@ -6,7 +6,7 @@ from typing import Annotated
 
 from app.auth import require_permission
 from app.db import get_db
-from app.models import AuditEvent, Environment, Project
+from app.models import AuditEvent, Environment, Project, ProjectTemplate
 from app.schemas import (
     AuditEventRead,
     EnvironmentCreate,
@@ -16,6 +16,8 @@ from app.schemas import (
     JobDispatchResponse,
     ProjectCreate,
     ProjectRead,
+    TemplateCreate,
+    TemplateRead,
 )
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -217,3 +219,29 @@ def dispatch_environment_job(
         job_type=payload.job_type,
         status="QUEUED",
     )
+
+
+@app.post("/api/v1/templates", response_model=TemplateRead, status_code=status.HTTP_201_CREATED)
+def create_template(
+    payload: TemplateCreate, db: DbSession, _role: ProjectCreateRole
+) -> ProjectTemplate:
+    """Register a new project template."""
+    existing = db.scalar(select(ProjectTemplate).where(ProjectTemplate.slug == payload.slug))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Template slug already exists.")
+    template = ProjectTemplate(
+        slug=payload.slug,
+        name=payload.name,
+        version=payload.version,
+        description=payload.description,
+    )
+    db.add(template)
+    db.commit()
+    db.refresh(template)
+    return template
+
+
+@app.get("/api/v1/templates", response_model=list[TemplateRead])
+def list_templates(db: DbSession) -> list[ProjectTemplate]:
+    """List all registered project templates."""
+    return list(db.scalars(select(ProjectTemplate).order_by(ProjectTemplate.created_at.desc())))
