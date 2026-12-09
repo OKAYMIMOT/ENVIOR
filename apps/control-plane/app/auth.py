@@ -1,7 +1,13 @@
-"""RBAC FastAPI dependencies for Control Plane routes."""
+"""RBAC and JWT authentication dependencies for Control Plane routes."""
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import json
+import os
+import time
 from collections.abc import Callable
 
 from fastapi import Header, HTTPException, status
@@ -9,16 +15,65 @@ from fastapi import Header, HTTPException, status
 from packages.common_models.rbac import Permission, Role, has_permission
 
 
-def require_permission(permission: Permission) -> Callable[[str], Role]:
+def _b64url_decode(segment: str) -> bytes:
+    padding = "=" * (-len(segment) % 4)
+    return base64.urlsafe_b64decode(segment + padding)
+
+
+def verify_hs256_jwt(token: str, secret: str) -> dict[str, object]:
+    """Verify an HS256 JWT token and return its payload."""
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid JWT format.")
+    header_b64, payload_b64, sig_b64 = parts
+    expected_sig = hmac.new(
+        secret.encode("utf-8"),
+        f"{header_b64}.{payload_b64}".encode(),
+        hashlib.sha256,
+    ).digest()
+    if not hmac.compare_digest(_b64url_decode(sig_b64), expected_sig):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid JWT signature."
+        )
+    payload = json.loads(_b64url_decode(payload_b64))
+    exp = payload.get("exp")
+    if isinstance(exp, int | float) and exp < time.time():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="JWT expired.")
+    return dict(payload)
+
+
+def require_permission(
+    permission: Permission,
+) -> Callable[[str, str | None], Role]:
     """Return a FastAPI dependency that enforces the given RBAC permission."""
 
-    def _dependency(x_user_role: str = Header(default=Role.DEVELOPER.value)) -> Role:
+    def _dependency(
+        x_user_role: str = Header(default=Role.DEVELOPER.value),
+        authorization: str | None = Header(default=None),
+    ) -> Role:
+        auth_mode = os.getenv("ENVIOR_AUTH_MODE", "dev")
+        role_value = x_user_role
+        if auth_mode == "jwt" or (authorization and authorization.startswith("Bearer ")):
+            if not authorization or not authorization.startswith("Bearer "):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Missing Bearer token.",
+                )
+            secret = os.getenv("ENVIOR_JWT_SECRET", "")
+            if not secret:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="ENVIOR_JWT_SECRET is not configured.",
+                )
+            claims = verify_hs256_jwt(authorization.removeprefix("Bearer ").strip(), secret)
+            role_value = str(claims.get("role", ""))
+
         try:
-            role = Role(x_user_role)
+            role = Role(role_value)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Unknown role: {x_user_role}",
+                detail=f"Unknown role: {role_value}",
             ) from exc
         if not has_permission(role, permission):
             raise HTTPException(

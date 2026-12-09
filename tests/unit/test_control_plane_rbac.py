@@ -30,3 +30,40 @@ def test_testing_runner_smoke() -> None:
     result = TestingRunner().run(TestJobRequest(environment_id="env-123", suite="smoke"))
     assert result.passed is True
     assert "env-123" in result.summary
+
+
+def test_jwt_auth_allows_valid_token_and_rejects_invalid(monkeypatch) -> None:
+    import base64
+    import hashlib
+    import hmac
+    import json
+
+    secret = "test-secret"
+    monkeypatch.setenv("ENVIOR_AUTH_MODE", "jwt")
+    monkeypatch.setenv("ENVIOR_JWT_SECRET", secret)
+
+    def make_jwt(role: str) -> str:
+        def b64(obj: dict[str, object]) -> str:
+            raw = json.dumps(obj, separators=(",", ":")).encode("utf-8")
+            return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+        h = b64({"alg": "HS256", "typ": "JWT"})
+        p = b64({"sub": "user-1", "role": role})
+        sig = hmac.new(secret.encode("utf-8"), f"{h}.{p}".encode(), hashlib.sha256).digest()
+        s = base64.urlsafe_b64encode(sig).rstrip(b"=").decode("ascii")
+        return f"{h}.{p}.{s}"
+
+    mini_app = FastAPI()
+
+    @mini_app.get("/admin-only")
+    def admin_only(_role: AdminRole) -> dict[str, str]:
+        return {"ok": "yes"}
+
+    client = TestClient(mini_app)
+    assert client.get("/admin-only").status_code == 401
+    assert (
+        client.get(
+            "/admin-only", headers={"Authorization": f"Bearer {make_jwt('platform_admin')}"}
+        ).status_code
+        == 200
+    )
