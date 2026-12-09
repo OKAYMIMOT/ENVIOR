@@ -220,16 +220,47 @@ export function App() {
 
         <section style={cardStyle}>
           <h2 style={{ marginTop: 0 }}>3. Audit Events ({auditEvents.length})</h2>
+          <p style={{ margin: "0 0 12px", color: "#9ca3af", fontSize: 13 }}>
+            Every project creation, state transition, and worker job is recorded here in real time.{" "}
+            <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer" style={{ color: "#60a5fa" }}>
+              Open API Docs (Swagger) ↗
+            </a>
+          </p>
           {auditEvents.length === 0 ? (
             <p style={{ color: "#9ca3af", margin: 0 }}>No audit events recorded yet.</p>
           ) : (
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7, color: "#d1d5db", fontSize: 14 }}>
-              {auditEvents.slice(0, 15).map((a) => (
-                <li key={a.id}>
-                  <code>{a.action}</code> on {a.resource_type} <code>{a.resource_id}</code> by <strong>{a.actor}</strong>
-                </li>
-              ))}
-            </ul>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #1f2937", color: "#9ca3af" }}>
+                    <th style={{ padding: "8px 10px" }}>Time</th>
+                    <th style={{ padding: "8px 10px" }}>Action</th>
+                    <th style={{ padding: "8px 10px" }}>Resource</th>
+                    <th style={{ padding: "8px 10px" }}>ID</th>
+                    <th style={{ padding: "8px 10px" }}>Actor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditEvents.slice(0, 20).map((a) => (
+                    <tr key={a.id} style={{ borderBottom: "1px solid #1f2937" }}>
+                      <td style={{ padding: "8px 10px", color: "#9ca3af", whiteSpace: "nowrap" }}>
+                        {new Date(a.created_at).toLocaleTimeString()}
+                      </td>
+                      <td style={{ padding: "8px 10px" }}>
+                        <code style={{ background: "#1e293b", color: "#93c5fd", padding: "2px 8px", borderRadius: 4 }}>
+                          {a.action}
+                        </code>
+                      </td>
+                      <td style={{ padding: "8px 10px", color: "#d1d5db" }}>{a.resource_type}</td>
+                      <td style={{ padding: "8px 10px", color: "#9ca3af", fontFamily: "monospace" }}>
+                        {a.resource_id.slice(0, 8)}…
+                      </td>
+                      <td style={{ padding: "8px 10px", fontWeight: 600 }}>{a.actor}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </main>
