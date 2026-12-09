@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from app.db import Base
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 
@@ -78,4 +78,66 @@ class ProjectTemplate(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     version: Mapped[str] = mapped_column(String(32), default="1.0.0")
     description: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class TestRun(Base):
+    __tablename__ = "test_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    environment_id: Mapped[str] = mapped_column(ForeignKey("environments.id"), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), default="integration")
+    suite: Mapped[str] = mapped_column(String(64), default="smoke")
+    status: Mapped[str] = mapped_column(String(32), default="PASSED")
+    passed_count: Mapped[int] = mapped_column(Integer, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=420)
+    commit_sha: Mapped[str] = mapped_column(String(16), default="main@HEAD")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    logs: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SimulationRun(Base):
+    __tablename__ = "simulation_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    environment_id: Mapped[str] = mapped_column(ForeignKey("environments.id"), nullable=False)
+    scenario: Mapped[str] = mapped_column(String(80), nullable=False)
+    fault_type: Mapped[str] = mapped_column(String(64), default="latency")
+    status: Mapped[str] = mapped_column(String(32), default="COMPLETED")
+    resilience_score: Mapped[int] = mapped_column(Integer, default=94)
+    impact_summary: Mapped[str] = mapped_column(Text, default="")
+    steps_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class SecurityFinding(Base):
+    __tablename__ = "security_findings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    environment_id: Mapped[str | None] = mapped_column(ForeignKey("environments.id"), nullable=True)
+    severity: Mapped[str] = mapped_column(String(16), default="MEDIUM")
+    category: Mapped[str] = mapped_column(String(32), default="dependency")
+    component: Mapped[str] = mapped_column(String(120), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    remediation: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="OPEN")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
+class ValidationReport(Base):
+    __tablename__ = "validation_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"), nullable=False)
+    environment_id: Mapped[str | None] = mapped_column(ForeignKey("environments.id"), nullable=True)
+    version: Mapped[str] = mapped_column(String(32), default="v1.0.0")
+    verdict: Mapped[str] = mapped_column(String(32), default="APPROVED")
+    readiness_score: Mapped[int] = mapped_column(Integer, default=95)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    markdown_body: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

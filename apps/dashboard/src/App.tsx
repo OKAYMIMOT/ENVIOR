@@ -1,16 +1,67 @@
 import { useEffect, useState } from "react";
 import {
-  AuditEvent,
-  Environment,
-  Project,
+  Activity,
+  Bot,
+  Box,
+  CheckCircle2,
+  FileText,
+  FlaskConical,
+  FolderKanban,
+  LayoutDashboard,
+  Moon,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Server,
+  Settings,
+  Shield,
+  Sun,
+  Zap,
+} from "lucide-react";
+import {
   createEnvironment,
   createProject,
-  dispatchEnvironmentJob,
   fetchAuditEvents,
   fetchEnvironments,
   fetchProjects,
+  fetchReports,
+  fetchSecurityFindings,
+  fetchSimulations,
+  fetchTemplates,
+  fetchTestRuns,
+  provisionEnvironmentAll,
   transitionEnvironmentState,
+  type AuditEvent,
+  type Environment,
+  type Project,
+  type ProjectTemplate,
+  type SecurityFinding,
+  type SimulationRun,
+  type TestRun,
+  type ValidationReport,
 } from "./api/client";
+import { AssistantDrawer } from "./components/AssistantDrawer";
+import {
+  ObservabilityView,
+  ReportsView,
+  SecurityView,
+  SettingsView,
+  SimulationsView,
+  TestRunsView,
+} from "./components/SecondaryViews";
+import { EnvironmentTopology } from "./components/TopologyView";
+
+type Section =
+  | "overview"
+  | "projects"
+  | "environments"
+  | "tests"
+  | "simulations"
+  | "security"
+  | "observability"
+  | "reports"
+  | "settings";
 
 const NEXT_STATE: Record<string, string> = {
   REQUESTED: "VALIDATING",
@@ -22,54 +73,86 @@ const NEXT_STATE: Record<string, string> = {
   HEALTH_CHECK: "READY",
 };
 
-const cardStyle: React.CSSProperties = {
-  background: "#111827",
-  border: "1px solid #1f2937",
-  borderRadius: 10,
-  padding: 20,
-  marginBottom: 20,
-};
+const NAV_ITEMS: { id: Section; num: string; label: string; icon: typeof LayoutDashboard }[] = [
+  { id: "overview", num: "01", label: "Overview", icon: LayoutDashboard },
+  { id: "projects", num: "02", label: "Projects", icon: FolderKanban },
+  { id: "environments", num: "03", label: "Environments", icon: Server },
+  { id: "tests", num: "04", label: "Test Runs", icon: FlaskConical },
+  { id: "simulations", num: "05", label: "Simulations", icon: Zap },
+  { id: "security", num: "06", label: "Security", icon: Shield },
+  { id: "observability", num: "07", label: "Observability", icon: Activity },
+  { id: "reports", num: "08", label: "Reports & Evidence", icon: FileText },
+  { id: "settings", num: "09", label: "Settings & Team", icon: Settings },
+];
 
-const inputStyle: React.CSSProperties = {
-  background: "#0f172a",
-  color: "#f8fafc",
-  border: "1px solid #334155",
-  borderRadius: 6,
-  padding: "8px 10px",
-};
-
-const btnStyle: React.CSSProperties = {
-  background: "#2563eb",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: 6,
-  padding: "8px 14px",
-  cursor: "pointer",
-  fontWeight: 600,
-};
+function MiniSparkline({ color, points }: { color: string; points: string }) {
+  return (
+    <svg width="100%" height="28" viewBox="0 0 120 28" preserveAspectRatio="none" style={{ marginTop: 8 }}>
+      <polyline fill="none" stroke={color} strokeWidth="2" points={points} />
+    </svg>
+  );
+}
 
 export function App() {
+  const [section, setSection] = useState<Section>("overview");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [assistantOpen, setAssistantOpen] = useState(false);
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [templates, setTemplates] = useState<ProjectTemplate[]>([]);
+  const [testRuns, setTestRuns] = useState<TestRun[]>([]);
+  const [simulations, setSimulations] = useState<SimulationRun[]>([]);
+  const [findings, setFindings] = useState<SecurityFinding[]>([]);
+  const [reports, setReports] = useState<ValidationReport[]>([]);
+
+  const [activeProjectId, setActiveProjectId] = useState<string>("");
+  const [selectedTopoEnvId, setSelectedTopoEnvId] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Create Project form (always starts empty with placeholders!)
   const [slug, setSlug] = useState("");
   const [projName, setProjName] = useState("");
   const [ownerTeam, setOwnerTeam] = useState("");
+  const [projDesc, setProjDesc] = useState("");
+
+  // Create Environment form
+  const [envProjId, setEnvProjId] = useState("");
   const [envName, setEnvName] = useState("");
-  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [envTemplate, setEnvTemplate] = useState("web-application");
+  const [envType, setEnvType] = useState("sandbox");
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const loadAll = () => {
-    Promise.all([fetchProjects(), fetchEnvironments(), fetchAuditEvents()])
-      .then(([p, e, a]) => {
+    Promise.all([
+      fetchProjects(),
+      fetchEnvironments(),
+      fetchAuditEvents(),
+      fetchTemplates(),
+      fetchTestRuns(),
+      fetchSimulations(),
+      fetchSecurityFindings(),
+      fetchReports(),
+    ])
+      .then(([p, e, a, tpl, tr, sim, sec, rep]) => {
         setProjects(p);
         setEnvironments(e);
         setAuditEvents(a);
+        setTemplates(tpl);
+        setTestRuns(tr);
+        setSimulations(sim);
+        setFindings(sec);
+        setReports(rep);
         setError(null);
       })
       .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Failed to load control plane data");
+        setError(err instanceof Error ? err.message : "Control plane unreachable");
       });
   };
 
@@ -77,193 +160,525 @@ export function App() {
     loadAll();
   }, []);
 
-  useEffect(() => {
-    if (!selectedProjectId && projects.length > 0) {
-      setSelectedProjectId(projects[0].id);
-    }
-  }, [projects, selectedProjectId]);
+  const scopedProjects = activeProjectId
+    ? projects.filter((p) => p.id === activeProjectId)
+    : projects;
+  const scopedEnvs = activeProjectId
+    ? environments.filter((e) => e.project_id === activeProjectId)
+    : environments;
+  const scopedTests = activeProjectId
+    ? testRuns.filter((t) => t.project_id === activeProjectId)
+    : testRuns;
+  const scopedSims = activeProjectId
+    ? simulations.filter((s) => s.project_id === activeProjectId)
+    : simulations;
+  const scopedFindings = activeProjectId
+    ? findings.filter((f) => f.project_id === activeProjectId)
+    : findings;
+  const scopedReports = activeProjectId
+    ? reports.filter((r) => r.project_id === activeProjectId)
+    : reports;
+
+  const readyEnvs = scopedEnvs.filter((e) => e.state === "READY").length;
+  const totalPassed = scopedTests.reduce((acc, t) => acc + t.passed_count, 0);
+  const totalFailed = scopedTests.reduce((acc, t) => acc + t.failed_count, 0);
+  const passRate =
+    totalPassed + totalFailed > 0
+      ? ((totalPassed / (totalPassed + totalFailed)) * 100).toFixed(1)
+      : "100.0";
+  const openFindings = scopedFindings.filter((f) => f.status === "OPEN").length;
+
+  const notify = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 5000);
+  };
 
   const handleCreateProject = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    setError(null);
-    setNotice(null);
     try {
-      await createProject({ slug, name: projName, owner_team: ownerTeam });
+      const created = await createProject({
+        slug: slug.trim(),
+        name: projName.trim(),
+        owner_team: ownerTeam.trim(),
+        description: projDesc.trim(),
+      });
       setSlug("");
       setProjName("");
-      setNotice("Project registered.");
+      setOwnerTeam("");
+      setProjDesc("");
+      notify(`Registered project '${created.name}'.`);
       loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create project");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to create project");
     }
   };
 
   const handleCreateEnv = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    setError(null);
-    setNotice(null);
+    const targetPid = envProjId || activeProjectId || projects[0]?.id;
+    if (!targetPid) return;
     try {
-      await createEnvironment({ project_id: selectedProjectId, name: envName });
+      const created = await createEnvironment({
+        project_id: targetPid,
+        name: envName.trim(),
+        env_type: envType,
+      });
       setEnvName("");
-      setNotice("Environment requested.");
+      setSelectedTopoEnvId(created.id);
+      notify(`Requested environment '${created.name}'. Click 'Auto-Provision' to bring it READY.`);
       loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create environment");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to create environment");
     }
   };
 
   const handleAdvance = async (env: Environment) => {
     const next = NEXT_STATE[env.state];
     if (!next) return;
-    setError(null);
-    try {
-      await transitionEnvironmentState(env.id, next);
-      setNotice(`Environment '${env.name}' transitioned to ${next}.`);
-      loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to transition environment");
-    }
+    await transitionEnvironmentState(env.id, next);
+    notify(`'${env.name}' transitioned to ${next}.`);
+    loadAll();
   };
 
-  const handleJob = async (env: Environment, jobType: "testing" | "simulation" | "reporting") => {
-    setError(null);
-    try {
-      await dispatchEnvironmentJob(env.id, jobType);
-      setNotice(`Queued '${jobType}' job for '${env.name}'.`);
-      loadAll();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : `Failed to queue ${jobType} job`);
-    }
+  const handleAutoProvision = async (env: Environment) => {
+    await provisionEnvironmentAll(env.id);
+    notify(`'${env.name}' provisioned to READY.`);
+    loadAll();
   };
+
+  const activeTopoEnv =
+    scopedEnvs.find((e) => e.id === selectedTopoEnvId) ?? scopedEnvs[0] ?? null;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#030712", color: "#f9fafb", padding: "32px 20px", fontFamily: "system-ui, sans-serif" }}>
-      <main style={{ maxWidth: 980, margin: "0 auto" }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-          <div>
-            <h1 style={{ margin: 0, fontSize: 28 }}>Universal POC Lab</h1>
-            <p style={{ margin: "4px 0 0", color: "#9ca3af" }}>Isolated cloud environments, automated testing &amp; audit trail</p>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand-box">
+          <div className="brand-title">
+            <div className="brand-logo">E</div>
+            <div>
+              <div>POC LAB</div>
+              <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 5 }}>
+                <span className={`status-dot ${error ? "offline" : "online"}`} />
+                {error ? "Disconnected" : "Platform online"}
+              </div>
+            </div>
           </div>
-          <span style={{ background: error ? "#7f1d1d" : "#064e3b", color: error ? "#fecaca" : "#a7f3d0", padding: "6px 12px", borderRadius: 999, fontSize: 13, fontWeight: 600 }}>
-            {error ? "API Disconnected" : "API Connected"}
-          </span>
-        </header>
+        </div>
 
-        <section style={{ ...cardStyle, background: "#0f172a", borderColor: "#1e3a8a" }}>
-          <strong style={{ display: "block", marginBottom: 6, color: "#93c5fd" }}>Quick Start Guide</strong>
-          <ol style={{ margin: 0, paddingLeft: 20, color: "#cbd5e1", lineHeight: 1.6 }}>
-            <li><strong>Register a Project</strong> below (e.g. slug: <code>harborlight</code>, name: <code>Harborlight</code>).</li>
-            <li><strong>Create an Environment</strong> under that project (e.g. <code>sandbox-1</code>).</li>
-            <li><strong>Advance</strong> its lifecycle state to <code>READY</code>, then click <strong>Run Test</strong>, <strong>Simulate</strong>, or <strong>Report</strong>.</li>
-          </ol>
-        </section>
+        <div className="nav-section-label">Operations</div>
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              className={`nav-item ${section === item.id ? "active" : ""}`}
+              onClick={() => setSection(item.id)}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <Icon size={15} />
+                {item.label}
+              </span>
+              <span className="nav-num">{item.num}</span>
+            </button>
+          );
+        })}
 
-        {error && <div style={{ background: "#7f1d1d", color: "#fecaca", padding: 12, borderRadius: 8, marginBottom: 16 }}>{error}</div>}
-        {notice && <div style={{ background: "#064e3b", color: "#a7f3d0", padding: 12, borderRadius: 8, marginBottom: 16 }}>{notice}</div>}
+        <div style={{ marginTop: "auto", padding: "12px 10px 4px", borderTop: "1px solid var(--border-subtle)", fontSize: 11, color: "var(--text-muted)" }}>
+          <div>AWS Region: <code>us-west-2</code></div>
+          <div style={{ marginTop: 2 }}>Orchestrator: <code>ECS Fargate</code></div>
+        </div>
+      </aside>
 
-        <section style={cardStyle}>
-          <h2 style={{ marginTop: 0 }}>1. Projects ({projects.length})</h2>
-          <form onSubmit={handleCreateProject} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-            <input style={inputStyle} placeholder="slug (e.g. harborlight)" value={slug} onChange={(e) => setSlug(e.target.value)} required />
-            <input style={inputStyle} placeholder="project name" value={projName} onChange={(e) => setProjName(e.target.value)} required />
-            <input style={inputStyle} placeholder="owner team (e.g. platform)" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} required />
-            <button style={btnStyle} type="submit">Create Project</button>
-          </form>
-          {projects.length === 0 ? (
-            <p style={{ color: "#9ca3af", margin: 0 }}>No projects yet. Register one above to get started.</p>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
+      <div className="main-area">
+        <header className="topbar">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1 }}>
+            <Box size={16} color="var(--accent)" />
+            <select
+              className="select"
+              style={{ minWidth: 210 }}
+              value={activeProjectId}
+              onChange={(e) => setActiveProjectId(e.target.value)}
+            >
+              <option value="">All Workspace Projects ({projects.length})</option>
               {projects.map((p) => (
-                <li key={p.id}>
-                  <strong>{p.name}</strong> (<code>{p.slug}</code>) — <span style={{ color: "#9ca3af" }}>{p.owner_team}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section style={cardStyle}>
-          <h2 style={{ marginTop: 0 }}>2. Environments ({environments.length})</h2>
-          <p style={{ margin: "0 0 12px", color: "#9ca3af", fontSize: 13 }}>
-            Each environment moves through a 15-state lifecycle (<code>REQUESTED</code> → <code>READY</code>). Click <strong>Advance</strong> to step it forward, or run <strong>Test</strong>, <strong>Simulate</strong>, and <strong>Report</strong> jobs.
-          </p>
-          <form onSubmit={handleCreateEnv} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-            <select style={inputStyle} value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)}>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id} value={p.id}>
+                  Project: {p.name}
+                </option>
               ))}
             </select>
-            <input style={inputStyle} placeholder="env name (e.g. sandbox-1)" value={envName} onChange={(e) => setEnvName(e.target.value)} required />
-            <button style={{ ...btnStyle, opacity: projects.length === 0 ? 0.5 : 1 }} type="submit" disabled={projects.length === 0}>Create Environment</button>
-          </form>
-          {environments.length === 0 ? (
-            <p style={{ color: "#9ca3af", margin: 0 }}>No environments yet.</p>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 2.2 }}>
-              {environments.map((e) => (
-                <li key={e.id}>
-                  <strong>{e.name}</strong> <span style={{ color: "#9ca3af" }}>[{e.env_type} / {e.region}]</span> —{" "}
-                  <code style={{ background: "#1e293b", padding: "2px 8px", borderRadius: 4, color: e.state === "READY" ? "#34d399" : "#fbbf24" }}>{e.state}</code>
-                  {NEXT_STATE[e.state] && (
-                    <button type="button" onClick={() => void handleAdvance(e)} style={{ ...btnStyle, marginLeft: 8, padding: "4px 10px", fontSize: 12 }}>
-                      Advance → {NEXT_STATE[e.state]}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => void handleJob(e, "testing")} style={{ ...btnStyle, background: "#0f766e", marginLeft: 8, padding: "4px 10px", fontSize: 12 }}>Run Test</button>
-                  <button type="button" onClick={() => void handleJob(e, "simulation")} style={{ ...btnStyle, background: "#7c3aed", marginLeft: 4, padding: "4px 10px", fontSize: 12 }}>Simulate</button>
-                  <button type="button" onClick={() => void handleJob(e, "reporting")} style={{ ...btnStyle, background: "#b45309", marginLeft: 4, padding: "4px 10px", fontSize: 12 }}>Report</button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              Choose project → Provision sandbox → Simulate → Test → Report
+            </span>
+          </div>
 
-        <section style={cardStyle}>
-          <h2 style={{ marginTop: 0 }}>3. Audit Events ({auditEvents.length})</h2>
-          <p style={{ margin: "0 0 12px", color: "#9ca3af", fontSize: 13 }}>
-            Every project creation, state transition, and worker job is recorded here in real time.{" "}
-            <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer" style={{ color: "#60a5fa" }}>
-              Open API Docs (Swagger) ↗
-            </a>
-          </p>
-          {auditEvents.length === 0 ? (
-            <p style={{ color: "#9ca3af", margin: 0 }}>No audit events recorded yet.</p>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid #1f2937", color: "#9ca3af" }}>
-                    <th style={{ padding: "8px 10px" }}>Time</th>
-                    <th style={{ padding: "8px 10px" }}>Action</th>
-                    <th style={{ padding: "8px 10px" }}>Resource</th>
-                    <th style={{ padding: "8px 10px" }}>ID</th>
-                    <th style={{ padding: "8px 10px" }}>Actor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditEvents.slice(0, 20).map((a) => (
-                    <tr key={a.id} style={{ borderBottom: "1px solid #1f2937" }}>
-                      <td style={{ padding: "8px 10px", color: "#9ca3af", whiteSpace: "nowrap" }}>
-                        {new Date(a.created_at).toLocaleTimeString()}
-                      </td>
-                      <td style={{ padding: "8px 10px" }}>
-                        <code style={{ background: "#1e293b", color: "#93c5fd", padding: "2px 8px", borderRadius: 4 }}>
-                          {a.action}
-                        </code>
-                      </td>
-                      <td style={{ padding: "8px 10px", color: "#d1d5db" }}>{a.resource_type}</td>
-                      <td style={{ padding: "8px 10px", color: "#9ca3af", fontFamily: "monospace" }}>
-                        {a.resource_id.slice(0, 8)}…
-                      </td>
-                      <td style={{ padding: "8px 10px", fontWeight: 600 }}>{a.actor}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button className="btn btn-primary btn-sm" onClick={() => setAssistantOpen(true)}>
+              <Bot size={14} /> AI Lab Assistant
+            </button>
+            <button className="btn btn-sm" onClick={loadAll} title="Refresh telemetry">
+              <RefreshCw size={13} />
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              title="Toggle light/dark theme"
+            >
+              {theme === "dark" ? <Sun size={13} /> : <Moon size={13} />}
+            </button>
+          </div>
+        </header>
+
+        <main className="content">
+          {error && (
+            <div className="card" style={{ borderColor: "var(--rose)", background: "var(--rose-soft)", marginBottom: 16, fontSize: 13 }}>
+              {error}
             </div>
           )}
-        </section>
-      </main>
+          {notice && (
+            <div className="card" style={{ borderColor: "var(--emerald)", background: "var(--emerald-soft)", marginBottom: 16, fontSize: 13 }}>
+              {notice}
+            </div>
+          )}
+
+          {section === "overview" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <h1 style={{ margin: 0, fontSize: 24 }}>Workspace Overview</h1>
+                  <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
+                    Monitor isolated project sandboxes, automated test runs, chaos simulations, and release readiness.
+                  </p>
+                </div>
+                <span className="badge badge-emerald">
+                  <CheckCircle2 size={12} /> Operational
+                </span>
+              </div>
+
+              <div className="kpi-grid">
+                <div className="card">
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Projects</div>
+                  <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{scopedProjects.length}</div>
+                  <div style={{ fontSize: 12, color: "var(--emerald)" }}>Registered workloads</div>
+                  <MiniSparkline color="#6366f1" points="0,24 25,20 55,14 85,16 120,6" />
+                </div>
+                <div className="card">
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Environments</div>
+                  <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{scopedEnvs.length}</div>
+                  <div style={{ fontSize: 12, color: "var(--sky)" }}>{readyEnvs} currently READY</div>
+                  <MiniSparkline color="#38bdf8" points="0,22 30,18 60,12 90,10 120,8" />
+                </div>
+                <div className="card">
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Test Success Rate</div>
+                  <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{passRate}%</div>
+                  <div style={{ fontSize: 12, color: "var(--emerald)" }}>{totalPassed} passed · {totalFailed} failed</div>
+                  <MiniSparkline color="#10b981" points="0,18 30,12 60,10 90,7 120,5" />
+                </div>
+                <div className="card">
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Security Findings</div>
+                  <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4, color: openFindings ? "var(--amber)" : "var(--emerald)" }}>
+                    {openFindings}
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>Open · requires review</div>
+                  <MiniSparkline color="#f59e0b" points="0,10 35,14 70,12 100,18 120,20" />
+                </div>
+              </div>
+
+              <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                <div>
+                  <strong style={{ fontSize: 14 }}>Quick Actions — Start Working in the Lab</strong>
+                  <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 2 }}>
+                    Jump directly into creating a sandbox, running tests, injecting chaos, or generating evidence.
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="btn btn-primary btn-sm" onClick={() => setSection("environments")}>
+                    <Plus size={13} /> New Environment
+                  </button>
+                  <button className="btn btn-sm" onClick={() => setSection("tests")}>
+                    <FlaskConical size={13} /> Run Tests
+                  </button>
+                  <button className="btn btn-sm" onClick={() => setSection("simulations")}>
+                    <Zap size={13} /> Run Simulation
+                  </button>
+                  <button className="btn btn-sm" onClick={() => setSection("reports")}>
+                    <FileText size={13} /> Generate Report
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="card">
+                  <strong style={{ fontSize: 14, display: "block", marginBottom: 12 }}>Recent Activity</strong>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {scopedTests.slice(0, 2).map((t) => (
+                      <div key={t.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <strong style={{ fontSize: 13 }}>
+                            {projects.find((p) => p.id === t.project_id)?.name} — {t.category} tests {t.status.toLowerCase()}
+                          </strong>
+                          <span className={`badge ${t.status === "PASSED" ? "badge-emerald" : "badge-rose"}`}>{t.status}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{t.summary}</div>
+                      </div>
+                    ))}
+                    {scopedSims.slice(0, 2).map((s) => (
+                      <div key={s.id} style={{ paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <strong style={{ fontSize: 13 }}>
+                            {projects.find((p) => p.id === s.project_id)?.name} — {s.scenario}
+                          </strong>
+                          <span className="badge badge-amber">Resilience {s.resilience_score}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>{s.impact_summary}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {activeTopoEnv ? (
+                  <EnvironmentTopology
+                    env={activeTopoEnv}
+                    projectName={projects.find((p) => p.id === activeTopoEnv.project_id)?.name ?? "Project"}
+                  />
+                ) : (
+                  <div className="card">No environments provisioned yet.</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {section === "projects" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+                <div>
+                  <h1 style={{ margin: 0, fontSize: 22 }}>Projects — Workload Registry</h1>
+                  <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
+                    Every application gets an isolated workspace with its own environments, tests, security findings, and reports.
+                  </p>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Search size={14} color="var(--text-muted)" />
+                  <input
+                    className="input"
+                    placeholder="Filter projects..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="card">
+                <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>Register New Project</strong>
+                <form onSubmit={handleCreateProject} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <input className="input" placeholder="slug (e.g. harborlight)" value={slug} onChange={(e) => setSlug(e.target.value)} required />
+                  <input className="input" placeholder="project name" value={projName} onChange={(e) => setProjName(e.target.value)} required />
+                  <input className="input" placeholder="owner team (e.g. platform)" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} required />
+                  <input className="input" style={{ minWidth: 220 }} placeholder="short description" value={projDesc} onChange={(e) => setProjDesc(e.target.value)} />
+                  <button className="btn btn-primary" type="submit">
+                    <Plus size={14} /> Create Project
+                  </button>
+                </form>
+              </div>
+
+              <div className="grid-3">
+                {projects
+                  .filter((p) => !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.slug.includes(searchQuery.toLowerCase()))
+                  .map((p) => {
+                    const pEnvs = environments.filter((e) => e.project_id === p.id);
+                    const pReady = pEnvs.filter((e) => e.state === "READY").length;
+                    return (
+                      <div key={p.id} className="card card-hover" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                        <div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <strong style={{ fontSize: 16 }}>{p.name}</strong>
+                            <code style={{ fontSize: 11, color: "var(--text-muted)" }}>{p.slug}</code>
+                          </div>
+                          <p style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                            {p.description || "Isolated POC workload"}
+                          </p>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTop: "1px solid var(--border-subtle)" }}>
+                          <span className="badge badge-emerald">
+                            {pReady}/{pEnvs.length || 1} Sandboxes Ready
+                          </span>
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => {
+                              setActiveProjectId(p.id);
+                              setSection("environments");
+                            }}
+                          >
+                            Open Workspace →
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+
+          {section === "environments" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 22 }}>Environments — The Laboratory</h1>
+                <p style={{ margin: "4px 0 0", color: "var(--text-secondary)", fontSize: 13 }}>
+                  Provision isolated AWS sandboxes from templates without manually operating Terraform, Docker, or ECS.
+                </p>
+              </div>
+
+              <div className="grid-2">
+                <div className="card">
+                  <strong style={{ fontSize: 14, display: "block", marginBottom: 12 }}>Create Isolated Environment</strong>
+                  <form onSubmit={handleCreateEnv} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <select className="select" value={envProjId || activeProjectId || projects[0]?.id || ""} onChange={(e) => setEnvProjId(e.target.value)}>
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                    <select className="select" value={envTemplate} onChange={(e) => setEnvTemplate(e.target.value)}>
+                      {templates.length > 0 ? (
+                        templates.map((t) => (
+                          <option key={t.id} value={t.slug}>{t.name} (v{t.version})</option>
+                        ))
+                      ) : (
+                        <option value="web-application">Full-Stack SaaS Application</option>
+                      )}
+                    </select>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input className="input" style={{ flex: 1 }} placeholder="environment name (e.g. pr-42-sandbox)" value={envName} onChange={(e) => setEnvName(e.target.value)} required />
+                      <select className="select" value={envType} onChange={(e) => setEnvType(e.target.value)}>
+                        <option value="sandbox">Dedicated Sandbox</option>
+                        <option value="ephemeral">Ephemeral PR</option>
+                        <option value="isolated">High-Isolation Account</option>
+                      </select>
+                    </div>
+                    <button className="btn btn-primary" type="submit" disabled={projects.length === 0}>
+                      <Play size={14} /> Request &amp; Provision Environment
+                    </button>
+                  </form>
+                </div>
+
+                <div className="card">
+                  <strong style={{ fontSize: 14, display: "block", marginBottom: 8 }}>Provisioning Preview</strong>
+                  <p style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--text-secondary)" }}>
+                    Template <code>{envTemplate}</code> automatically provisions:
+                  </p>
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.8 }}>
+                    <li>Dedicated OpenTofu workspace &amp; isolated VPC security group</li>
+                    <li>ECS Fargate application + FastAPI backend container</li>
+                    <li>Encrypted RDS PostgreSQL schema &amp; Secrets Manager credentials</li>
+                    <li>SQS worker queue + CloudWatch observability stream</li>
+                  </ul>
+                </div>
+              </div>
+
+              {activeTopoEnv && (
+                <EnvironmentTopology
+                  env={activeTopoEnv}
+                  projectName={projects.find((p) => p.id === activeTopoEnv.project_id)?.name ?? "Project"}
+                />
+              )}
+
+              <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Environment</th>
+                      <th>Project</th>
+                      <th>Isolation / Region</th>
+                      <th>State</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scopedEnvs.map((e) => (
+                      <tr key={e.id} style={{ background: activeTopoEnv?.id === e.id ? "var(--accent-soft)" : undefined }}>
+                        <td>
+                          <strong>{e.name}</strong>
+                        </td>
+                        <td>{projects.find((p) => p.id === e.project_id)?.name ?? "—"}</td>
+                        <td><code>{e.env_type}</code> · {e.region}</td>
+                        <td>
+                          <span className={`badge ${e.state === "READY" ? "badge-emerald" : "badge-amber"}`}>
+                            {e.state}
+                          </span>
+                        </td>
+                        <td style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          <button className="btn btn-sm" onClick={() => setSelectedTopoEnvId(e.id)}>
+                            Inspect Topology
+                          </button>
+                          {NEXT_STATE[e.state] && (
+                            <>
+                              <button className="btn btn-sm" onClick={() => void handleAdvance(e)}>
+                                Step → {NEXT_STATE[e.state]}
+                              </button>
+                              <button className="btn btn-primary btn-sm" onClick={() => void handleAutoProvision(e)}>
+                                Auto-Provision READY
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {section === "tests" && (
+            <TestRunsView
+              environments={scopedEnvs}
+              projects={projects}
+              testRuns={scopedTests}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          )}
+
+          {section === "simulations" && (
+            <SimulationsView
+              environments={scopedEnvs}
+              projects={projects}
+              simulations={scopedSims}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          )}
+
+          {section === "security" && (
+            <SecurityView
+              projects={scopedProjects}
+              findings={scopedFindings}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          )}
+
+          {section === "observability" && (
+            <ObservabilityView environments={scopedEnvs} auditEvents={auditEvents} />
+          )}
+
+          {section === "reports" && (
+            <ReportsView
+              projects={scopedProjects}
+              reports={scopedReports}
+              onRefresh={loadAll}
+              onNotify={notify}
+            />
+          )}
+
+          {section === "settings" && <SettingsView onRefresh={loadAll} onNotify={notify} />}
+        </main>
+      </div>
+
+      <AssistantDrawer
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        projects={projects}
+        activeProjectId={activeProjectId}
+      />
     </div>
   );
 }

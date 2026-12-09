@@ -17,14 +17,6 @@ export interface Environment {
   created_at: string;
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
-
-export async function fetchProjects(): Promise<Project[]> {
-  const res = await fetch(`${API_BASE}/api/v1/projects`);
-  if (!res.ok) throw new Error(`Failed to fetch projects: ${res.status}`);
-  return res.json() as Promise<Project[]>;
-}
-
 export interface AuditEvent {
   id: string;
   actor: string;
@@ -34,71 +26,167 @@ export interface AuditEvent {
   created_at: string;
 }
 
-export async function fetchEnvironments(): Promise<Environment[]> {
-  const res = await fetch(`${API_BASE}/api/v1/environments`);
-  if (!res.ok) throw new Error(`Failed to fetch environments: ${res.status}`);
-  return res.json() as Promise<Environment[]>;
+export interface ProjectTemplate {
+  id: string;
+  slug: string;
+  name: string;
+  version: string;
+  description: string;
+  created_at: string;
 }
 
-export async function transitionEnvironmentState(
-  environmentId: string,
-  state: string,
-): Promise<Environment> {
-  const res = await fetch(`${API_BASE}/api/v1/environments/${environmentId}/state`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ state }),
-  });
-  if (!res.ok) throw new Error(`Failed to transition environment: ${res.status}`);
-  return res.json() as Promise<Environment>;
+export interface TestRun {
+  id: string;
+  project_id: string;
+  environment_id: string;
+  category: string;
+  suite: string;
+  status: string;
+  passed_count: number;
+  failed_count: number;
+  duration_ms: number;
+  commit_sha: string;
+  summary: string;
+  logs: string;
+  created_at: string;
 }
 
-export async function fetchAuditEvents(): Promise<AuditEvent[]> {
-  const res = await fetch(`${API_BASE}/api/v1/audit-events`);
-  if (!res.ok) throw new Error(`Failed to fetch audit events: ${res.status}`);
-  return res.json() as Promise<AuditEvent[]>;
+export interface SimulationRun {
+  id: string;
+  project_id: string;
+  environment_id: string;
+  scenario: string;
+  fault_type: string;
+  status: string;
+  resilience_score: number;
+  impact_summary: string;
+  steps_json: string;
+  created_at: string;
 }
 
-export async function createProject(payload: {
+export interface SecurityFinding {
+  id: string;
+  project_id: string;
+  environment_id: string | null;
+  severity: string;
+  category: string;
+  component: string;
+  title: string;
+  remediation: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ValidationReport {
+  id: string;
+  project_id: string;
+  environment_id: string | null;
+  version: string;
+  verdict: string;
+  readiness_score: number;
+  summary: string;
+  markdown_body: string;
+  created_at: string;
+}
+
+export interface AssistantResponse {
+  analysis: string;
+  recommended_actions: string[];
+  risk_level: string;
+}
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const ADMIN_HEADERS = {
+  "Content-Type": "application/json",
+  "X-User-Role": "platform_admin",
+};
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, init);
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`${res.status} ${text || res.statusText}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const fetchProjects = () => req<Project[]>("/api/v1/projects");
+export const fetchEnvironments = () => req<Environment[]>("/api/v1/environments");
+export const fetchAuditEvents = () => req<AuditEvent[]>("/api/v1/audit-events");
+export const fetchTemplates = () => req<ProjectTemplate[]>("/api/v1/templates");
+export const fetchTestRuns = () => req<TestRun[]>("/api/v1/test-runs");
+export const fetchSimulations = () => req<SimulationRun[]>("/api/v1/simulations");
+export const fetchSecurityFindings = () => req<SecurityFinding[]>("/api/v1/security-findings");
+export const fetchReports = () => req<ValidationReport[]>("/api/v1/reports");
+
+export const createProject = (payload: {
   slug: string;
   name: string;
   owner_team: string;
   description?: string;
-}): Promise<Project> {
-  const res = await fetch(`${API_BASE}/api/v1/projects`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) throw new Error(`Failed to create project: ${res.status}`);
-  return res.json() as Promise<Project>;
-}
+}) => req<Project>("/api/v1/projects", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
 
-export async function createEnvironment(payload: {
+export const createEnvironment = (payload: {
   project_id: string;
   name: string;
   env_type?: string;
   region?: string;
-}): Promise<Environment> {
-  const res = await fetch(`${API_BASE}/api/v1/environments`, {
+}) => req<Environment>("/api/v1/environments", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const transitionEnvironmentState = (environmentId: string, state: string) =>
+  req<Environment>(`/api/v1/environments/${environmentId}/state`, {
+    method: "PATCH",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ state }),
+  });
+
+export const provisionEnvironmentAll = (environmentId: string) =>
+  req<Environment>(`/api/v1/environments/${environmentId}/provision-all`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
+    headers: ADMIN_HEADERS,
+  });
+
+export const createTestRun = (payload: {
+  environment_id: string;
+  category: string;
+  suite: string;
+  commit_sha?: string;
+}) => req<TestRun>("/api/v1/test-runs", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const createSimulation = (payload: {
+  environment_id: string;
+  scenario: string;
+  fault_type: string;
+}) => req<SimulationRun>("/api/v1/simulations", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const createSecurityFinding = (payload: {
+  project_id: string;
+  severity: string;
+  category: string;
+  component: string;
+  title: string;
+  remediation: string;
+}) => req<SecurityFinding>("/api/v1/security-findings", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const updateSecurityFinding = (findingId: string, status: "OPEN" | "RESOLVED") =>
+  req<SecurityFinding>(`/api/v1/security-findings/${findingId}`, {
+    method: "PATCH",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ status }),
+  });
+
+export const generateReport = (payload: { project_id: string; environment_id?: string | null; version?: string }) =>
+  req<ValidationReport>("/api/v1/reports", { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(payload) });
+
+export const askAssistant = (payload: { project_id?: string | null; prompt: string }) =>
+  req<AssistantResponse>("/api/v1/assistant/analyze", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`Failed to create environment: ${res.status}`);
-  return res.json() as Promise<Environment>;
-}
 
-export async function dispatchEnvironmentJob(
-  environmentId: string,
-  jobType: "testing" | "simulation" | "reporting",
-  target = "default",
-): Promise<{ environment_id: string; job_type: string; status: string }> {
-  const res = await fetch(`${API_BASE}/api/v1/environments/${environmentId}/jobs`, {
+export const seedDemoWorkspace = () =>
+  req<{ projects: number; environments: number }>("/api/v1/demo/seed", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
-    body: JSON.stringify({ job_type: jobType, target }),
+    headers: ADMIN_HEADERS,
   });
-  if (!res.ok) throw new Error(`Failed to dispatch job: ${res.status}`);
-  return res.json() as Promise<{ environment_id: string; job_type: string; status: string }>;
-}
