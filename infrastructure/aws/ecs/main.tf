@@ -356,3 +356,60 @@ resource "aws_ecs_service" "dashboard" {
 output "alb_dns_name" {
   value = aws_lb.envior.dns_name
 }
+
+resource "random_password" "db" {
+  length  = 24
+  special = false
+}
+
+resource "aws_security_group" "rds" {
+  name        = "envior-${var.environment_name}-rds-sg"
+  description = "Allow PostgreSQL from ECS tasks"
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs_tasks.id]
+  }
+}
+
+resource "aws_db_subnet_group" "envior" {
+  name       = "envior-${var.environment_name}-db-subnets"
+  subnet_ids = data.aws_subnets.default.ids
+}
+
+resource "aws_db_instance" "envior" {
+  identifier             = "envior-${var.environment_name}-pg"
+  engine                 = "postgres"
+  engine_version         = "16"
+  instance_class         = "db.t4g.micro"
+  allocated_storage      = 20
+  storage_encrypted      = true
+  db_name                = "envior"
+  username               = "envior_admin"
+  password               = random_password.db.result
+  db_subnet_group_name   = aws_db_subnet_group.envior.name
+  vpc_security_group_ids = [aws_security_group.rds.id]
+  skip_final_snapshot    = true
+  publicly_accessible    = false
+}
+
+resource "aws_secretsmanager_secret" "db_url" {
+  name                    = "envior/${var.environment_name}/database-url"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "db_url" {
+  secret_id     = aws_secretsmanager_secret.db_url.id
+  secret_string = "postgresql+psycopg://${aws_db_instance.envior.username}:${random_password.db.result}@${aws_db_instance.envior.endpoint}/${aws_db_instance.envior.db_name}"
+}
+
+output "rds_endpoint" {
+  value = aws_db_instance.envior.endpoint
+}
+
+output "db_secret_arn" {
+  value = aws_secretsmanager_secret.db_url.arn
+}
