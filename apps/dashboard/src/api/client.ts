@@ -88,3 +88,17 @@ export async function createEnvironment(payload: {
   if (!res.ok) throw new Error(`Failed to create environment: ${res.status}`);
   return res.json() as Promise<Environment>;
 }
+
+export async function dispatchEnvironmentJob(
+  environmentId: string,
+  jobType: "testing" | "simulation" | "reporting",
+  target = "default",
+): Promise<{ environment_id: string; job_type: string; status: string }> {
+  const res = await fetch(`${API_BASE}/api/v1/environments/${environmentId}/jobs`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
+    body: JSON.stringify({ job_type: jobType, target }),
+  });
+  if (!res.ok) throw new Error(`Failed to dispatch job: ${res.status}`);
+  return res.json() as Promise<{ environment_id: string; job_type: string; status: string }>;
+}

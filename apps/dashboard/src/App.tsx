@@ -5,6 +5,7 @@ import {
   Project,
   createEnvironment,
   createProject,
+  dispatchEnvironmentJob,
   fetchAuditEvents,
   fetchEnvironments,
   fetchProjects,
@@ -131,6 +132,27 @@ export function App() {
                   Advance to {NEXT_STATE[e.state]}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => void dispatchEnvironmentJob(e.id, "testing").then(() => fetchAuditEvents().then(setAuditEvents))}
+                style={{ marginLeft: 8 }}
+              >
+                Run Test
+              </button>
+              <button
+                type="button"
+                onClick={() => void dispatchEnvironmentJob(e.id, "simulation").then(() => fetchAuditEvents().then(setAuditEvents))}
+                style={{ marginLeft: 4 }}
+              >
+                Simulate
+              </button>
+              <button
+                type="button"
+                onClick={() => void dispatchEnvironmentJob(e.id, "reporting").then(() => fetchAuditEvents().then(setAuditEvents))}
+                style={{ marginLeft: 4 }}
+              >
+                Report
+              </button>
             </li>
           ))}
         </ul>
