@@ -55,6 +55,18 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_ecr_repository" "control_plane" {
+  name                 = "envior-control-plane"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+}
+
+resource "aws_ecr_repository" "dashboard" {
+  name                 = "envior-dashboard"
+  image_tag_mutability = "MUTABLE"
+  force_delete         = true
+}
+
 output "cluster_arn" {
   value = aws_ecs_cluster.envior.arn
 }
@@ -65,4 +77,12 @@ output "log_group_name" {
 
 output "task_execution_role_arn" {
   value = aws_iam_role.ecs_task_execution.arn
+}
+
+output "control_plane_ecr_url" {
+  value = aws_ecr_repository.control_plane.repository_url
+}
+
+output "dashboard_ecr_url" {
+  value = aws_ecr_repository.dashboard.repository_url
 }
