@@ -431,3 +431,63 @@ resource "aws_sqs_queue" "jobs" {
 output "jobs_queue_url" {
   value = aws_sqs_queue.jobs.url
 }
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_s3_bucket" "artifacts" {
+  bucket        = "envior-artifacts-${data.aws_caller_identity.current.account_id}"
+  force_destroy = true
+}
+
+resource "aws_s3_bucket_versioning" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "artifacts" {
+  bucket                  = aws_s3_bucket.artifacts.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_cloudwatch_dashboard" "envior" {
+  dashboard_name = "envior-${var.environment_name}-overview"
+  dashboard_body = jsonencode({
+    widgets = [
+      {
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
+        properties = {
+          metrics = [
+            ["AWS/ECS", "CPUUtilization", "ClusterName", aws_ecs_cluster.envior.name],
+            ["AWS/ECS", "MemoryUtilization", "ClusterName", aws_ecs_cluster.envior.name]
+          ]
+          period = 300
+          stat   = "Average"
+          region = var.region
+          title  = "ECS Cluster Utilization"
+        }
+      }
+    ]
+  })
+}
+
+output "artifacts_bucket_name" {
+  value = aws_s3_bucket.artifacts.id
+}
