@@ -8,3 +8,31 @@ terraform {
     }
   }
 }
+
+provider "aws" {
+  region = "us-west-2"
+}
+
+resource "aws_organizations_organization" "envior" {
+  feature_set = "ALL"
+
+  aws_service_access_principals = [
+    "cloudtrail.amazonaws.com",
+    "config.amazonaws.com",
+  ]
+}
+
+resource "aws_organizations_organizational_unit" "security" {
+  name      = "Security"
+  parent_id = aws_organizations_organization.envior.roots[0].id
+}
+
+resource "aws_organizations_organizational_unit" "workloads" {
+  name      = "Workloads"
+  parent_id = aws_organizations_organization.envior.roots[0].id
+}
+
+resource "aws_organizations_organizational_unit" "sandbox" {
+  name      = "Sandbox"
+  parent_id = aws_organizations_organization.envior.roots[0].id
+}
