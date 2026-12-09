@@ -58,3 +58,33 @@ export async function fetchAuditEvents(): Promise<AuditEvent[]> {
   if (!res.ok) throw new Error(`Failed to fetch audit events: ${res.status}`);
   return res.json() as Promise<AuditEvent[]>;
 }
+
+export async function createProject(payload: {
+  slug: string;
+  name: string;
+  owner_team: string;
+  description?: string;
+}): Promise<Project> {
+  const res = await fetch(`${API_BASE}/api/v1/projects`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Failed to create project: ${res.status}`);
+  return res.json() as Promise<Project>;
+}
+
+export async function createEnvironment(payload: {
+  project_id: string;
+  name: string;
+  env_type?: string;
+  region?: string;
+}): Promise<Environment> {
+  const res = await fetch(`${API_BASE}/api/v1/environments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-User-Role": "platform_admin" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Failed to create environment: ${res.status}`);
+  return res.json() as Promise<Environment>;
+}

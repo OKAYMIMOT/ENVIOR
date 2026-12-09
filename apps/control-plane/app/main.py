@@ -16,6 +16,7 @@ from app.schemas import (
     ProjectRead,
 )
 from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -35,6 +36,13 @@ app = FastAPI(
     title="Universal POC Lab Control Plane",
     version="0.1.0",
     description="Central control plane for isolated POC environments.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

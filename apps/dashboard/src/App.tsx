@@ -3,6 +3,8 @@ import {
   AuditEvent,
   Environment,
   Project,
+  createEnvironment,
+  createProject,
   fetchAuditEvents,
   fetchEnvironments,
   fetchProjects,
@@ -24,6 +26,11 @@ export function App() {
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [slug, setSlug] = useState("");
+  const [projName, setProjName] = useState("");
+  const [ownerTeam, setOwnerTeam] = useState("platform");
+  const [envName, setEnvName] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
 
   const loadAll = () => {
     Promise.all([fetchProjects(), fetchEnvironments(), fetchAuditEvents()])
@@ -52,6 +59,32 @@ export function App() {
     }
   };
 
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slug.trim() || !projName.trim()) return;
+    try {
+      await createProject({ slug: slug.trim(), name: projName.trim(), owner_team: ownerTeam.trim() });
+      setSlug("");
+      setProjName("");
+      loadAll();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create project");
+    }
+  };
+
+  const handleCreateEnvironment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const projectId = selectedProjectId || projects[0]?.id;
+    if (!projectId || !envName.trim()) return;
+    try {
+      await createEnvironment({ project_id: projectId, name: envName.trim() });
+      setEnvName("");
+      loadAll();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create environment");
+    }
+  };
+
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 960, margin: "2rem auto", padding: "0 1rem" }}>
       <h1>Universal POC Lab</h1>
@@ -59,6 +92,12 @@ export function App() {
 
       <section>
         <h2>Projects ({projects.length})</h2>
+        <form onSubmit={(e) => void handleCreateProject(e)} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <input placeholder="slug" value={slug} onChange={(e) => setSlug(e.target.value)} />
+          <input placeholder="name" value={projName} onChange={(e) => setProjName(e.target.value)} />
+          <input placeholder="owner_team" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} />
+          <button type="submit">Create Project</button>
+        </form>
         <ul>
           {projects.map((p) => (
             <li key={p.id}>
@@ -70,6 +109,15 @@ export function App() {
 
       <section>
         <h2>Environments ({environments.length})</h2>
+        <form onSubmit={(e) => void handleCreateEnvironment(e)} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <select value={selectedProjectId || projects[0]?.id || ""} onChange={(e) => setSelectedProjectId(e.target.value)}>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <input placeholder="env name" value={envName} onChange={(e) => setEnvName(e.target.value)} />
+          <button type="submit" disabled={projects.length === 0}>Create Environment</button>
+        </form>
         <ul>
           {environments.map((e) => (
             <li key={e.id}>
