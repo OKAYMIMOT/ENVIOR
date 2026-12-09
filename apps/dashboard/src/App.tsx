@@ -56,7 +56,7 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [slug, setSlug] = useState("");
   const [projName, setProjName] = useState("");
-  const [ownerTeam, setOwnerTeam] = useState("platform");
+  const [ownerTeam, setOwnerTeam] = useState("");
   const [envName, setEnvName] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState("");
 
@@ -166,7 +166,7 @@ export function App() {
           <form onSubmit={handleCreateProject} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
             <input style={inputStyle} placeholder="slug (e.g. harborlight)" value={slug} onChange={(e) => setSlug(e.target.value)} required />
             <input style={inputStyle} placeholder="project name" value={projName} onChange={(e) => setProjName(e.target.value)} required />
-            <input style={inputStyle} placeholder="owner team" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} required />
+            <input style={inputStyle} placeholder="owner team (e.g. platform)" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} required />
             <button style={btnStyle} type="submit">Create Project</button>
           </form>
           {projects.length === 0 ? (
@@ -184,6 +184,9 @@ export function App() {
 
         <section style={cardStyle}>
           <h2 style={{ marginTop: 0 }}>2. Environments ({environments.length})</h2>
+          <p style={{ margin: "0 0 12px", color: "#9ca3af", fontSize: 13 }}>
+            Each environment moves through a 15-state lifecycle (<code>REQUESTED</code> → <code>READY</code>). Click <strong>Advance</strong> to step it forward, or run <strong>Test</strong>, <strong>Simulate</strong>, and <strong>Report</strong> jobs.
+          </p>
           <form onSubmit={handleCreateEnv} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
             <select style={inputStyle} value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)}>
               {projects.map((p) => (
