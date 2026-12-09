@@ -54,6 +54,15 @@ def list_projects(db: DbSession) -> list[Project]:
     return list(db.scalars(select(Project).order_by(Project.created_at.desc())))
 
 
+@app.get("/api/v1/projects/{project_id}", response_model=ProjectRead)
+def get_project(project_id: str, db: DbSession) -> Project:
+    """Fetch a single project by ID."""
+    project = db.get(Project, project_id)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    return project
+
+
 @app.post(
     "/api/v1/environments",
     response_model=EnvironmentRead,
@@ -84,3 +93,12 @@ def create_environment(payload: EnvironmentCreate, db: DbSession) -> Environment
 def list_environments(db: DbSession) -> list[Environment]:
     """List environments."""
     return list(db.scalars(select(Environment).order_by(Environment.created_at.desc())))
+
+
+@app.get("/api/v1/environments/{environment_id}", response_model=EnvironmentRead)
+def get_environment(environment_id: str, db: DbSession) -> Environment:
+    """Fetch a single environment by ID."""
+    env = db.get(Environment, environment_id)
+    if env is None:
+        raise HTTPException(status_code=404, detail="Environment not found.")
+    return env
