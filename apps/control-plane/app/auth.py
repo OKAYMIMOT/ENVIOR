@@ -53,19 +53,33 @@ def require_permission(
     ) -> Role:
         auth_mode = os.getenv("ENVIOR_AUTH_MODE", "dev")
         role_value = x_user_role
-        if auth_mode == "jwt" or (authorization and authorization.startswith("Bearer ")):
+        if auth_mode in {"jwt", "oidc"} or (authorization and authorization.startswith("Bearer ")):
             if not authorization or not authorization.startswith("Bearer "):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Missing Bearer token.",
                 )
+            token = authorization.removeprefix("Bearer ").strip()
             secret = os.getenv("ENVIOR_JWT_SECRET", "")
             if not secret:
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="ENVIOR_JWT_SECRET is not configured.",
                 )
-            claims = verify_hs256_jwt(authorization.removeprefix("Bearer ").strip(), secret)
+            claims = verify_hs256_jwt(token, secret)
+            if auth_mode == "oidc":
+                expected_iss = os.getenv("ENVIOR_OIDC_ISSUER", "")
+                expected_aud = os.getenv("ENVIOR_OIDC_AUDIENCE", "")
+                if expected_iss and claims.get("iss") != expected_iss:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Invalid OIDC issuer.",
+                    )
+                if expected_aud and claims.get("aud") != expected_aud:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Invalid OIDC audience.",
+                    )
             role_value = str(claims.get("role", ""))
 
         try:
