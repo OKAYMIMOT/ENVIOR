@@ -57,3 +57,14 @@ class AuditEventRead(BaseModel):
     resource_type: str
     resource_id: str
     created_at: datetime
+
+
+class JobDispatchRequest(BaseModel):
+    job_type: str  # "testing" | "simulation" | "reporting"
+    target: str = "default"
+
+
+class JobDispatchResponse(BaseModel):
+    environment_id: str
+    job_type: str
+    status: str

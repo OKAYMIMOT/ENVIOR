@@ -12,10 +12,12 @@ from app.schemas import (
     EnvironmentCreate,
     EnvironmentRead,
     EnvironmentStateUpdate,
+    JobDispatchRequest,
+    JobDispatchResponse,
     ProjectCreate,
     ProjectRead,
 )
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -26,6 +28,9 @@ from packages.common_models import (
     validate_transition,
 )
 from packages.common_models.rbac import Permission, Role
+from workers.reporting.runner import ReportingRunner, ReportJobRequest
+from workers.simulation.runner import SimulationJobRequest, SimulationRunner
+from workers.testing.runner import TestingRunner, TestJobRequest
 
 DbSession = Annotated[Session, Depends(get_db)]
 ProjectCreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
@@ -169,3 +174,48 @@ def update_environment_state(
 def list_audit_events(db: DbSession) -> list[AuditEvent]:
     """List recent audit events."""
     return list(db.scalars(select(AuditEvent).order_by(AuditEvent.created_at.desc())))
+
+
+def _execute_worker_job(environment_id: str, job_type: str, target: str) -> None:
+    """Run a worker job in the background."""
+    if job_type == "testing":
+        TestingRunner().run(TestJobRequest(environment_id=environment_id, suite=target))
+    elif job_type == "simulation":
+        SimulationRunner().run(SimulationJobRequest(environment_id=environment_id, scenario=target))
+    elif job_type == "reporting":
+        ReportingRunner().run(ReportJobRequest(environment_id=environment_id, format=target))
+
+
+@app.post(
+    "/api/v1/environments/{environment_id}/jobs",
+    response_model=JobDispatchResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def dispatch_environment_job(
+    environment_id: str,
+    payload: JobDispatchRequest,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+    _role: EnvDeployRole,
+) -> JobDispatchResponse:
+    """Queue a testing, simulation, or reporting worker job for an environment."""
+    if payload.job_type not in {"testing", "simulation", "reporting"}:
+        raise HTTPException(status_code=400, detail="Invalid job_type.")
+    env = db.get(Environment, environment_id)
+    if env is None:
+        raise HTTPException(status_code=404, detail="Environment not found.")
+    background_tasks.add_task(_execute_worker_job, environment_id, payload.job_type, payload.target)
+    db.add(
+        AuditEvent(
+            actor="system",
+            action=f"job.queued.{payload.job_type}",
+            resource_type="environment",
+            resource_id=env.id,
+        )
+    )
+    db.commit()
+    return JobDispatchResponse(
+        environment_id=environment_id,
+        job_type=payload.job_type,
+        status="QUEUED",
+    )
