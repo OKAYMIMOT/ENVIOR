@@ -42,7 +42,9 @@ import {
   type TestRun,
   type ValidationReport,
 } from "./api/client";
+import { Rocket } from "lucide-react";
 import { AssistantDrawer } from "./components/AssistantDrawer";
+import { PreviewsView } from "./components/PreviewsView";
 import {
   ObservabilityView,
   ReportsView,
@@ -63,7 +65,8 @@ type Section =
   | "security"
   | "observability"
   | "reports"
-  | "settings";
+  | "settings"
+  | "previews";
 
 const NEXT_STATE: Record<string, string> = {
   REQUESTED: "VALIDATING",
@@ -85,6 +88,7 @@ const NAV_ITEMS: { id: Section; num: string; label: string; icon: typeof LayoutD
   { id: "observability", num: "07", label: "Observability", icon: Activity },
   { id: "reports", num: "08", label: "Reports & Evidence", icon: FileText },
   { id: "settings", num: "09", label: "Settings & Team", icon: Settings },
+  { id: "previews", num: "10", label: "Previews", icon: Rocket },
 ];
 
 function MiniSparkline({ color, points }: { color: string; points: string }) {
@@ -748,6 +752,7 @@ export function App() {
               onError={setError}
             />
           )}
+          {section === "previews" && <PreviewsView onNotify={notify} onError={setError} />}
         </main>
       </div>
 

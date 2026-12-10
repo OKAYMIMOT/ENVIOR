@@ -107,6 +107,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text();
     throw new Error(`${res.status} ${text || res.statusText}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -206,3 +207,55 @@ export const seedDemoWorkspace = () =>
     method: "POST",
     headers: ADMIN_HEADERS,
   });
+
+
+export interface BuildPreview {
+  preview_id: string;
+  url: string;
+  image_tag: string;
+  started_at: string;
+  expires_at: string;
+  dry_run: boolean;
+  files: string[];
+}
+
+export const listBuilds = () => req<BuildPreview[]>("/api/v1/builds", { headers: ADMIN_HEADERS });
+
+export interface CatalogComponent {
+  id: string;
+  source_project: string;
+  source_type: string;
+  source_ref: string;
+  category: string;
+  name: string;
+  summary: string;
+  tags: string[];
+  files: string[];
+}
+
+export const listCatalogComponents = (q?: string) =>
+  req<CatalogComponent[]>(
+    q ? `/api/v1/catalog/components?q=${encodeURIComponent(q)}` : "/api/v1/catalog/components",
+    { headers: ADMIN_HEADERS }
+  );
+
+export const scanCatalogRepos = (paths: string[] = []) =>
+  req<CatalogComponent[]>("/api/v1/catalog/scan", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ paths }),
+  });
+
+export const createBuild = (
+  manifest: Record<string, unknown>,
+  live = false,
+  reuseComponents: string[] = []
+) =>
+  req<BuildPreview>("/api/v1/builds", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ manifest, live, reuse_components: reuseComponents }),
+  });
+
+export const destroyBuild = (previewId: string) =>
+  req<void>(`/api/v1/builds/${previewId}`, { method: "DELETE", headers: ADMIN_HEADERS });

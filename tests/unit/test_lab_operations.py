@@ -42,7 +42,7 @@ ADMIN = {"X-User-Role": "platform_admin"}
 
 def test_full_lab_operations_and_lifecycle() -> None:
     # 1. Seed clean user projects
-    seed = client.post("/api/v1/demo/seed")
+    seed = client.post("/api/v1/demo/seed", headers=ADMIN)
     assert seed.status_code == 201
     assert seed.json()["projects"] == 3
     assert seed.json()["environments"] == 3
@@ -143,6 +143,19 @@ def test_full_lab_operations_and_lifecycle() -> None:
     )
     assert rep.status_code == 201
     assert rep.json()["verdict"] == "APPROVED"
+    assert rep.json()["artifact_keys"] == []
+
+    ev = client.post(
+        "/api/v1/reports",
+        headers=ADMIN,
+        json={
+            "project_id": harborlight["id"],
+            "artifact_keys": ["e2e/env-1/env-1-failure.png"],
+        },
+    ).json()
+    assert ev["artifact_keys"] == ["e2e/env-1/env-1-failure.png"]
+    assert "e2e/env-1/env-1-failure.png" in ev["markdown_body"]
+    assert client.post("/api/v1/demo/seed").status_code in (401, 403)
 
     ai = client.post(
         "/api/v1/assistant/analyze",
@@ -155,3 +168,15 @@ def test_full_lab_operations_and_lifecycle() -> None:
     docs = client.get("/docs")
     assert docs.status_code == 200
     assert "POC LAB" in docs.text
+
+
+def test_ensure_columns_upgrades_old_table() -> None:
+    from app.main import _ensure_columns
+    from sqlalchemy import inspect, text
+
+    old = create_engine("sqlite:///:memory:", poolclass=StaticPool)
+    with old.begin() as conn:
+        conn.execute(text("CREATE TABLE validation_reports (id TEXT PRIMARY KEY)"))
+    _ensure_columns(old)
+    _ensure_columns(old)  # idempotent
+    assert "artifact_keys" in {c["name"] for c in inspect(old).get_columns("validation_reports")}

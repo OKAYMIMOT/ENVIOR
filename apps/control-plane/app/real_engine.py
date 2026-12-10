@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -12,12 +13,23 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-KNOWN_REPO_PATHS: dict[str, Path] = {
-    "harborlight": Path(r"C:\Users\miles\harborlight"),
-    "movingon": Path(r"C:\Users\miles\movingon"),
-    "filmbrain": Path(r"C:\Users\miles\filmbrain"),
-    "envior": Path(r"C:\Users\miles\ENVIOR"),
-}
+
+def _load_repo_paths() -> dict[str, Path]:
+    """Repo roots: defaults under the user's home; override with ENVIOR_REPO_PATHS (JSON)."""
+    home = Path.home()
+    paths = {
+        "harborlight": home / "harborlight",
+        "movingon": home / "movingon",
+        "filmbrain": home / "filmbrain",
+        "envior": Path(__file__).resolve().parents[3],
+    }
+    override = os.environ.get("ENVIOR_REPO_PATHS")
+    if override:
+        paths.update({k: Path(v) for k, v in json.loads(override).items()})
+    return paths
+
+
+KNOWN_REPO_PATHS: dict[str, Path] = _load_repo_paths()
 
 _SKIP_DIRS = {
     ".git",

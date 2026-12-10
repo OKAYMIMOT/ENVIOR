@@ -140,4 +140,5 @@ class ValidationReport(Base):
     readiness_score: Mapped[int] = mapped_column(Integer, default=95)
     summary: Mapped[str] = mapped_column(Text, default="")
     markdown_body: Mapped[str] = mapped_column(Text, default="")
+    artifact_keys: Mapped[str] = mapped_column(Text, default="[]")  # JSON list of S3 keys
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

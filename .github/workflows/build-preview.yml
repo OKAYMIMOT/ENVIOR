@@ -1,0 +1,55 @@
+name: Build & Push Preview Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      s3_bucket:
+        description: "S3 bucket containing the scaffold zip"
+        required: true
+        type: string
+      s3_key:
+        description: "S3 object key for the scaffold zip"
+        required: true
+        type: string
+      image_tag:
+        description: "Image tag to push to envior-previews ECR"
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-west-2
+      ECR_REGISTRY: 528965473467.dkr.ecr.us-west-2.amazonaws.com
+      ECR_REPO: envior-previews
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Download and unpack scaffold from S3
+        env:
+          S3_BUCKET: ${{ inputs.s3_bucket }}
+          S3_KEY: ${{ inputs.s3_key }}
+        run: |
+          mkdir -p /tmp/preview-build
+          aws s3 cp "s3://${S3_BUCKET}/${S3_KEY}" /tmp/scaffold.zip
+          unzip -q /tmp/scaffold.zip -d /tmp/preview-build
+
+      - name: Build and push preview image
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          FULL_IMAGE="${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
+          docker build -t "${FULL_IMAGE}" /tmp/preview-build
+          docker push "${FULL_IMAGE}"

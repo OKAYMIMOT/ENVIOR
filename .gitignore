@@ -17,6 +17,7 @@ build/
 .terraform/
 *.tfstate
 *.tfstate.*
+*.tfplan
 *.tfvars
 !*.tfvars.example
 
@@ -28,5 +29,7 @@ build/
 *.key
 
 # OS
+*.db
+test-results/
 .DS_Store
 Thumbs.db
