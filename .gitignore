@@ -28,5 +28,7 @@ build/
 *.key
 
 # OS
+*.db
+test-results/
 .DS_Store
 Thumbs.db

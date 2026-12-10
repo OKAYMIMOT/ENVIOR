@@ -56,6 +56,18 @@
         "project_isolation": { "type": "boolean" }
       }
     },
+    "build": {
+      "type": "object",
+      "required": ["template", "stack", "port", "health_check_path"],
+      "additionalProperties": false,
+      "properties": {
+        "template": { "type": "string", "enum": ["web-application", "api-service", "ai-application", "trading"] },
+        "stack": { "type": "string", "enum": ["python", "node", "static"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "health_check_path": { "type": "string", "pattern": "^/" },
+        "preview_ttl_minutes": { "type": "integer", "minimum": 5, "maximum": 1440 }
+      }
+    },
     "testing": {
       "type": "object",
       "properties": {

@@ -21,3 +21,12 @@
 * **Enterprise Operations Dashboard (`apps/dashboard/src/`):** Built 9-section dark/light UI (`01 Overview` through `09 Settings & Team`) with `lucide-react`, interactive Service Topology & BPMN Chaos Flow (`TopologyView.tsx`), AI Lab Assistant drawer (`AssistantDrawer.tsx`), 1-click advanced test suites & `.md`/`.json`/log downloads (`SecondaryViews.tsx`), per-project dynamic SVG browser tab favicons (`utils/favicon.ts`), 5-second live auto-sync, and standalone Chrome `--app` Desktop shortcuts (`POC Lab Overview.lnk`, `POC Lab Control Plane.lnk`, `Start POC Lab.lnk`).
 * **Verification:** `17 passed` in `pytest` (including `test_lab_operations.py`), `ruff check` clean, `tsc && vite build` green, and verified live against real local repos (`MovingOn`: 24/24 passed; `FilmBrain`: 1/1 passed; HTTP load: 30/30 @ 155.8 RPS).
 * **Next Step:** Build the **Automated Project Builder** (manifest-driven repo scaffolding + ephemeral Docker/ECS preview URLs) and **Playwright Visual E2E Tester** (with failure screenshots stored in S3 `envior-artifacts-528965473467`).
+
+
+## 2026-12-10
+
+* **Automated Project Builder:** Added optional `build` block (template, stack, port, health path, preview TTL) to manifest schema v1.0; `workers/provisioning/builder.py` (`scaffold_project`, `PreviewManager` with TTL, dry-run by default); `apps/control-plane/app/builder_routes.py` (`POST/GET/DELETE /api/v1/builds`, 422 on bad manifest, 429 at `ENVIOR_MAX_PREVIEWS`).
+* **Visual E2E Tester:** `workers/testing/visual_e2e.py` (Playwright Chromium, failure screenshot, `upload_artifacts` to S3 `envior-artifacts-528965473467`). Optional `e2e` extra in `pyproject.toml`.
+* **CI/Housekeeping:** New `builder-preview-e2e` CI job (dry-run); `*.db` gitignored; `tests/unit/test_builder.py` added (26 tests pass total).
+* **Not done yet (honest gaps):** real ECS/ALB preview backend (only local Docker + dry-run URL exist), dashboard Preview panel, `ValidationReport` linking of S3 keys, Playwright run against a live preview, removing hard-coded `C:\Users\miles` paths in `real_engine.py`, auth on `/demo/seed`.
+* **Next Step:** Implement the ECS/ALB preview backend (target group + listener rule per preview, TTL reaper) and the dashboard Preview panel.
