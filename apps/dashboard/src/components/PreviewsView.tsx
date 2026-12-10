@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { createBuild, destroyBuild, listBuilds, type BuildPreview } from "../api/client";
+import {
+  createBuild,
+  destroyBuild,
+  listBuilds,
+  listCatalogComponents,
+  scanCatalogRepos,
+  type BuildPreview,
+  type CatalogComponent,
+} from "../api/client";
 
 const SAMPLE_BUILD = {
   template: "web-application",
@@ -28,6 +36,10 @@ export function PreviewsView({
   const [ttl, setTtl] = useState(30);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogComponent[]>([]);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [selectedReuse, setSelectedReuse] = useState<string[]>([]);
+  const [scanning, setScanning] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -39,9 +51,29 @@ export function PreviewsView({
 
   useEffect(() => {
     void refresh();
+    void listCatalogComponents().then(setCatalog).catch(() => {});
     const t = setInterval(() => void refresh(), 5000);
     return () => clearInterval(t);
   }, [refresh]);
+
+  const scanWorkspace = async () => {
+    setScanning(true);
+    try {
+      const items = await scanCatalogRepos();
+      setCatalog(items);
+      onNotify(`Indexed ${items.length} reusable components across workspace projects.`);
+    } catch (e) {
+      onError(String(e));
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const toggleReuse = (id: string) => {
+    setSelectedReuse((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const submit = async () => {
     setBusy(true);
@@ -57,7 +89,7 @@ export function PreviewsView({
         lifecycle: { auto_stop: true, backup_enabled: false, retention_days: 1 },
         build: { ...SAMPLE_BUILD, stack, port, health_check_path: health, preview_ttl_minutes: ttl },
       };
-      const p = await createBuild(manifest, live);
+      const p = await createBuild(manifest, live, selectedReuse);
       onNotify(`Preview ${p.preview_id} ${p.dry_run ? "simulated (dry-run)" : "started"}.`);
       await refresh();
     } catch (e) {
@@ -112,6 +144,50 @@ export function PreviewsView({
         <button disabled={busy} onClick={() => void submit()}>
           {busy ? "Building…" : "Build preview"}
         </button>
+      </div>
+
+      <div className="card" style={{ display: "grid", gap: 8, maxWidth: 680, marginTop: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <strong>Reusable Project Catalog ({selectedReuse.length} selected)</strong>
+          <button disabled={scanning} onClick={() => void scanWorkspace()}>
+            {scanning ? "Scanning…" : "Scan Workspace Repos"}
+          </button>
+        </div>
+        <input
+          placeholder="Filter skills, plugins, foundations, workflows, features…"
+          value={catalogQuery}
+          onChange={(e) => setCatalogQuery(e.target.value)}
+        />
+        <div style={{ maxHeight: 200, overflowY: "auto", display: "grid", gap: 4 }}>
+          {catalog
+            .filter((c) => {
+              const q = catalogQuery.trim().toLowerCase();
+              return (
+                !q ||
+                c.name.toLowerCase().includes(q) ||
+                c.category.toLowerCase().includes(q) ||
+                c.source_project.toLowerCase().includes(q) ||
+                c.summary.toLowerCase().includes(q)
+              );
+            })
+            .map((c) => (
+              <label key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={selectedReuse.includes(c.id)}
+                  onChange={() => toggleReuse(c.id)}
+                />
+                <span>
+                  <strong>[{c.source_project} / {c.category}]</strong> {c.name} — {c.summary}
+                </span>
+              </label>
+            ))}
+          {catalog.length === 0 && (
+            <span style={{ opacity: 0.7 }}>
+              Click &ldquo;Scan Workspace Repos&rdquo; to index reusable components from your projects.
+            </span>
+          )}
+        </div>
       </div>
 
       <table className="table" style={{ marginTop: 16, width: "100%" }}>

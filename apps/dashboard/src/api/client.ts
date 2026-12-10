@@ -221,11 +221,40 @@ export interface BuildPreview {
 
 export const listBuilds = () => req<BuildPreview[]>("/api/v1/builds", { headers: ADMIN_HEADERS });
 
-export const createBuild = (manifest: Record<string, unknown>, live = false) =>
+export interface CatalogComponent {
+  id: string;
+  source_project: string;
+  source_type: string;
+  source_ref: string;
+  category: string;
+  name: string;
+  summary: string;
+  tags: string[];
+  files: string[];
+}
+
+export const listCatalogComponents = (q?: string) =>
+  req<CatalogComponent[]>(
+    q ? `/api/v1/catalog/components?q=${encodeURIComponent(q)}` : "/api/v1/catalog/components",
+    { headers: ADMIN_HEADERS }
+  );
+
+export const scanCatalogRepos = (paths: string[] = []) =>
+  req<CatalogComponent[]>("/api/v1/catalog/scan", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ paths }),
+  });
+
+export const createBuild = (
+  manifest: Record<string, unknown>,
+  live = false,
+  reuseComponents: string[] = []
+) =>
   req<BuildPreview>("/api/v1/builds", {
     method: "POST",
     headers: ADMIN_HEADERS,
-    body: JSON.stringify({ manifest, live }),
+    body: JSON.stringify({ manifest, live, reuse_components: reuseComponents }),
   });
 
 export const destroyBuild = (previewId: string) =>
