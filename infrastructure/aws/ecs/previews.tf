@@ -51,6 +51,20 @@ resource "aws_security_group" "previews" {
   }
 }
 
+# Air-gapped preview SG: ALB ingress only, zero outbound internet egress.
+resource "aws_security_group" "previews_airgapped" {
+  name        = "envior-${var.environment_name}-preview-airgap-sg"
+  description = "Air-gapped ALB-only preview tasks (zero egress)"
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    from_port       = 1024
+    to_port         = 9999
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id]
+  }
+}
+
 # Task role for the control plane so it can manage previews.
 resource "aws_iam_role" "control_plane_task" {
   name = "envior-${var.environment_name}-control-plane-task"
