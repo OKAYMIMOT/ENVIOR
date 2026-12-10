@@ -107,6 +107,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     const text = await res.text();
     throw new Error(`${res.status} ${text || res.statusText}`);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -206,3 +207,26 @@ export const seedDemoWorkspace = () =>
     method: "POST",
     headers: ADMIN_HEADERS,
   });
+
+
+export interface BuildPreview {
+  preview_id: string;
+  url: string;
+  image_tag: string;
+  started_at: string;
+  expires_at: string;
+  dry_run: boolean;
+  files: string[];
+}
+
+export const listBuilds = () => req<BuildPreview[]>("/api/v1/builds", { headers: ADMIN_HEADERS });
+
+export const createBuild = (manifest: Record<string, unknown>) =>
+  req<BuildPreview>("/api/v1/builds", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+    body: JSON.stringify({ manifest }),
+  });
+
+export const destroyBuild = (previewId: string) =>
+  req<void>(`/api/v1/builds/${previewId}`, { method: "DELETE", headers: ADMIN_HEADERS });

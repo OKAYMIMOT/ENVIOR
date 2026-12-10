@@ -30,3 +30,11 @@
 * **CI/Housekeeping:** New `builder-preview-e2e` CI job (dry-run); `*.db` gitignored; `tests/unit/test_builder.py` added (26 tests pass total).
 * **Not done yet (honest gaps):** real ECS/ALB preview backend (only local Docker + dry-run URL exist), dashboard Preview panel, `ValidationReport` linking of S3 keys, Playwright run against a live preview, removing hard-coded `C:\Users\miles` paths in `real_engine.py`, auth on `/demo/seed`.
 * **Next Step:** Implement the ECS/ALB preview backend (target group + listener rule per preview, TTL reaper) and the dashboard Preview panel.
+
+## 2026-12-10 (follow-up)
+
+* **ECS/ALB preview backend:** `workers/provisioning/ecs_preview.py` (`EcsPreviewBackend`: task def, target group, `/preview/<slug>/*` listener rule, Fargate service; teardown on stop). Enabled only with `ENVIOR_BUILDER_BACKEND=ecs` and `ENVIOR_BUILDER_DRY_RUN=false`; config via `ENVIOR_VPC_ID`, `ENVIOR_SUBNETS`, `ENVIOR_TASK_SGS`, `ENVIOR_LISTENER_ARN`, `ENVIOR_EXEC_ROLE_ARN`, `ENVIOR_PREVIEW_ECR_URL`. **Unit-tested with fake boto3 clients only; never run against AWS.** Still needed in IaC: a `envior-previews` ECR repo and IAM permissions for the control-plane task role (ecs/elbv2 create/delete).
+* **Dashboard:** section `10 Previews` (`PreviewsView.tsx`) to build/list/destroy previews; `req()` now handles 204. `tsc` + `vite build` green.
+* **Evidence linking:** `ValidationReport.artifact_keys` (JSON), `ReportCreate.artifact_keys`, markdown section "6. Visual E2E Evidence", auto-added column at startup (`_ensure_columns`).
+* **Housekeeping:** repo paths now `Path.home()`-based with `ENVIOR_REPO_PATHS` override; `POST /demo/seed` requires `ENV_DEPLOY`; `on_event` replaced with lifespan.
+* **Next Step:** Add ECR repo + IAM to `infrastructure/aws/ecs`, `tofu plan`, then a supervised first real preview deploy; wire the pipeline's S3 keys into report generation automatically.

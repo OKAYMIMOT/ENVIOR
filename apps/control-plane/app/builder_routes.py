@@ -27,6 +27,15 @@ def _dry_run() -> bool:
     return os.environ.get("ENVIOR_BUILDER_DRY_RUN", "true").lower() != "false"
 
 
+def _backend(dry_run: bool) -> Any:
+    """ECS backend only when explicitly enabled and not in dry-run mode."""
+    if not dry_run and os.environ.get("ENVIOR_BUILDER_BACKEND") == "ecs":
+        from workers.provisioning.ecs_preview import EcsConfig, EcsPreviewBackend
+
+        return EcsPreviewBackend(EcsConfig.from_env())
+    return PreviewManager(dry_run=dry_run)
+
+
 class BuildRequest(BaseModel):
     manifest: dict[str, Any]
 
@@ -43,7 +52,7 @@ class BuildResponse(BaseModel):
 
 def _purge_expired() -> None:
     for key in [k for k, v in _PREVIEWS.items() if v.is_expired()]:
-        PreviewManager(dry_run=_PREVIEWS[key].dry_run).stop(_PREVIEWS.pop(key))
+        _backend(_PREVIEWS[key].dry_run).stop(_PREVIEWS.pop(key))
 
 
 def _to_response(p: PreviewInfo, files: list[str]) -> BuildResponse:
@@ -66,11 +75,14 @@ def create_build(body: BuildRequest, _role: CreateRole) -> BuildResponse:
     try:
         out_root = Path(tempfile.mkdtemp(prefix="envior-build-"))
         scaffold = scaffold_project(body.manifest, out_root)
-        preview = PreviewManager(dry_run=_dry_run()).start(body.manifest, scaffold)
+        backend = _backend(_dry_run())
     except jsonschema.ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.message) from exc
     except BuildError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ValueError as exc:  # incomplete ECS config
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    preview = backend.start(body.manifest, scaffold)
     _PREVIEWS[preview.preview_id] = preview
     return _to_response(preview, scaffold.files)
 
@@ -86,4 +98,4 @@ def destroy_build(preview_id: str, _role: CreateRole) -> None:
     preview = _PREVIEWS.pop(preview_id, None)
     if preview is None:
         raise HTTPException(status_code=404, detail="Preview not found.")
-    PreviewManager(dry_run=preview.dry_run).stop(preview)
+    _backend(preview.dry_run).stop(preview)

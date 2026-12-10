@@ -46,6 +46,7 @@ from packages.common_models import EnvironmentState, validate_transition
 from packages.common_models.rbac import Permission, Role
 from workers.simulation.runner import SimulationJobRequest, SimulationRunner
 from workers.testing.runner import TestingRunner, TestJobRequest
+from workers.testing.visual_e2e import ARTIFACT_BUCKET
 
 router = APIRouter(prefix="/api/v1", tags=["lab-operations"])
 
@@ -486,6 +487,11 @@ def generate_validation_report(
             "\n".join(f"- [{f.severity}] {f.title} ({f.status})" for f in findings)
             or "- No open findings"
         )
+        + "\n\n## 6. Visual E2E Evidence\n"
+        + (
+            "\n".join(f"- `s3://{ARTIFACT_BUCKET}/{k}`" for k in payload.artifact_keys)
+            or "- No visual E2E failure artifacts"
+        )
     )
     summary = (
         f"{verdict}: {pass_rate}% test pass rate across {len(tests)} runs, "
@@ -499,6 +505,7 @@ def generate_validation_report(
         readiness_score=score,
         summary=summary,
         markdown_body=md,
+        artifact_keys=json.dumps(payload.artifact_keys),
     )
     db.add(report)
     db.add(
@@ -582,7 +589,7 @@ def analyze_workspace(payload: AssistantRequest, db: DbSession) -> AssistantResp
 
 
 @router.post("/demo/seed", status_code=status.HTTP_201_CREATED)
-def seed_demo_workspace(db: DbSession) -> dict[str, int]:
+def seed_demo_workspace(db: DbSession, _role: EnvDeployRole) -> dict[str, int]:
     """Reset workspace to only the user's real projects with clean READY sandboxes (no fake runs)."""
     from sqlalchemy import delete
 

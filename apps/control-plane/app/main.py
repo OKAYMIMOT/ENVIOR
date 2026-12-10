@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from app.auth import require_permission
@@ -26,7 +28,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.orm import Session
 
 from packages.common_models import (
@@ -156,9 +158,26 @@ def custom_swagger_ui() -> HTMLResponse:
     return HTMLResponse(content=html)
 
 
-@app.on_event("startup")
-def _init_db() -> None:
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     Base.metadata.create_all(bind=engine)
+    _ensure_columns()
+    yield
+
+
+def _ensure_columns(eng: Engine | None = None) -> None:
+    """Add columns introduced after a table was first created (no Alembic baseline for lab tables)."""
+    eng = eng or engine
+    insp = inspect(eng)
+    cols = {c["name"] for c in insp.get_columns("validation_reports")}
+    if "artifact_keys" not in cols:
+        with eng.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE validation_reports ADD COLUMN artifact_keys TEXT DEFAULT '[]'")
+            )
+
+
+app.router.lifespan_context = _lifespan
 
 
 app.include_router(lab_router)

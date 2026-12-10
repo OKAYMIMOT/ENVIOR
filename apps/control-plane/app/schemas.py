@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class ProjectCreate(BaseModel):
@@ -168,6 +170,7 @@ class ReportCreate(BaseModel):
     project_id: str
     environment_id: str | None = None
     version: str = "v1.0.0"
+    artifact_keys: list[str] = []  # S3 keys of visual E2E evidence
 
 
 class ReportRead(BaseModel):
@@ -181,7 +184,13 @@ class ReportRead(BaseModel):
     readiness_score: int
     summary: str
     markdown_body: str
+    artifact_keys: list[str] = []
     created_at: datetime
+
+    @field_validator("artifact_keys", mode="before")
+    @classmethod
+    def _parse_keys(cls, v: Any) -> Any:
+        return json.loads(v) if isinstance(v, str) else v
 
 
 class AssistantRequest(BaseModel):
