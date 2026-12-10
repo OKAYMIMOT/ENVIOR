@@ -108,3 +108,25 @@ def test_ci_builder_raises_on_dispatch_failure(
     )
     with pytest.raises(CiBuildError, match="HTTP 403"):
         builder.dispatch_workflow("previews/scaffolds/x.zip", "x-1")
+
+
+def test_ci_builder_skips_upload_and_dispatch_on_cache_hit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ENVIOR_GITHUB_PAT", raising=False)
+    (tmp_path / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
+    s3, ecr = FakeS3(), FakeEcr(miss_count=0)  # cache hit on first describe_images
+    dispatched: list[str] = []
+    cfg = CiBuildConfig(ecr_repo_url="123.dkr.ecr.us-west-2.amazonaws.com/envior-previews")
+    builder = CiPreviewImageBuilder(
+        cfg,
+        s3=s3,
+        ecr=ecr,
+        secretsmanager=FakeSecrets(),
+        http_post=lambda url, *_: dispatched.append(url) or 204,
+        sleep_fn=lambda _: None,
+    )
+    image = builder.build_and_push(tmp_path, "cached-app", manifest={"project": {"id": "a"}})
+    assert ":sha-" in image
+    assert s3.uploads == []
+    assert dispatched == []

@@ -161,3 +161,39 @@ def test_ci_image_builder_delegation(tmp_path: Path) -> None:
     m = _manifest()
     preview = backend.start(m, scaffold_project(m, tmp_path))
     assert preview.image_tag.endswith(":my-demo-app-ci")
+
+
+def test_fargate_spot_and_forensic_snapshot_before_reap() -> None:
+    class FakeS3:
+        def __init__(self) -> None:
+            self.puts: list[dict[str, Any]] = []
+
+        def put_object(self, **kw: Any) -> dict[str, Any]:
+            self.puts.append(kw)
+            return {}
+
+    ecs, elb, s3 = FakeEcs(), FakeElb(), FakeS3()
+    now = datetime.now(UTC)
+    ecs.service_arns = ["arn:svc/expired"]
+    ecs.services = [
+        {
+            "serviceName": "envior-pv-old-app",
+            "status": "ACTIVE",
+            "runningCount": 1,
+            "tags": [
+                {"key": "envior-preview", "value": "old-app"},
+                {"key": "envior-expires-at", "value": (now - timedelta(minutes=1)).isoformat()},
+            ],
+        }
+    ]
+    backend = EcsPreviewBackend(CFG, ecs, elb, push=False, s3=s3)
+    reaped = backend.reap_expired(now=now)
+    assert reaped == ["old-app"]
+    assert len(s3.puts) == 1
+    assert s3.puts[0]["Key"] == "forensics/old-app/snapshot.json"
+
+    backend.scale_idle_services(["envior-prod-dashboard"], desired_count=0)
+    assert ecs.calls[-1] == (
+        "update_service",
+        {"cluster": "envior-prod", "service": "envior-prod-dashboard", "desiredCount": 0},
+    )

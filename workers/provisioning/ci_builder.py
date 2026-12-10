@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -62,6 +63,18 @@ def zip_directory(root: Path) -> bytes:
             if path.is_file():
                 zf.write(path, arcname=path.relative_to(root).as_posix())
     return buf.getvalue()
+
+
+def compute_scaffold_hash(project_dir: Path, manifest: dict[str, Any] | None = None) -> str:
+    """Return a deterministic content-addressed tag `sha-<12hex>` for a scaffold + manifest."""
+    h = hashlib.sha256()
+    if manifest is not None:
+        h.update(json.dumps(manifest, sort_keys=True).encode("utf-8"))
+    for path in sorted(project_dir.rglob("*")):
+        if path.is_file():
+            h.update(path.relative_to(project_dir).as_posix().encode("utf-8"))
+            h.update(path.read_bytes())
+    return f"sha-{h.hexdigest()[:12]}"
 
 
 class CiPreviewImageBuilder:
@@ -142,29 +155,42 @@ class CiPreviewImageBuilder:
         if status not in (200, 201, 204):
             raise CiBuildError(f"GitHub workflow_dispatch failed with HTTP {status}")
 
+    def image_exists(self, image_tag: str) -> bool:
+        """Return True if `image_tag` already exists in ECR (cache hit)."""
+        try:
+            resp = self.ecr.describe_images(
+                repositoryName=self.cfg.ecr_repo_name,
+                imageIds=[{"imageTag": image_tag}],
+            )
+            return bool(resp.get("imageDetails"))
+        except Exception as exc:
+            name = type(exc).__name__
+            code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
+            if name == "ImageNotFoundException" or code == "ImageNotFoundException":
+                return False
+            raise CiBuildError(f"ECR cache check error: {exc}") from exc
+
     def wait_for_image(self, image_tag: str) -> str:
         deadline = time.monotonic() + self.cfg.poll_timeout_seconds
         while True:
-            try:
-                resp = self.ecr.describe_images(
-                    repositoryName=self.cfg.ecr_repo_name,
-                    imageIds=[{"imageTag": image_tag}],
-                )
-                if resp.get("imageDetails"):
-                    return f"{self.cfg.ecr_repo_url}:{image_tag}"
-            except Exception as exc:
-                name = type(exc).__name__
-                code = getattr(exc, "response", {}).get("Error", {}).get("Code", "")
-                if name != "ImageNotFoundException" and code != "ImageNotFoundException":
-                    raise CiBuildError(f"ECR poll error: {exc}") from exc
+            if self.image_exists(image_tag):
+                return f"{self.cfg.ecr_repo_url}:{image_tag}"
             if time.monotonic() >= deadline:
                 raise CiBuildError(
                     f"Timed out waiting for ECR image {self.cfg.ecr_repo_name}:{image_tag}"
                 )
             self._sleep(self.cfg.poll_interval_seconds)
 
-    def build_and_push(self, project_dir: Path, slug: str, image_tag: str | None = None) -> str:
-        tag = image_tag or f"{slug}-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}"
+    def build_and_push(
+        self,
+        project_dir: Path,
+        slug: str,
+        image_tag: str | None = None,
+        manifest: dict[str, Any] | None = None,
+    ) -> str:
+        tag = image_tag or compute_scaffold_hash(project_dir, manifest)
+        if self.image_exists(tag):
+            return f"{self.cfg.ecr_repo_url}:{tag}"
         s3_key = self.upload_scaffold(project_dir, slug)
         self.dispatch_workflow(s3_key, tag)
         return self.wait_for_image(tag)

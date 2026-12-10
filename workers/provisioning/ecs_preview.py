@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from dataclasses import dataclass, field
@@ -26,6 +27,8 @@ class EcsConfig:
     region: str = "us-west-2"
     rule_priority_base: int = 1000
     build_mode: str = "ci"  # "ci" (S3 + GitHub Actions + ECR poll) or "local"
+    use_spot: bool = True
+    artifacts_bucket: str = "envior-artifacts-528965473467"
 
     @classmethod
     def from_env(cls) -> EcsConfig:
@@ -42,6 +45,10 @@ class EcsConfig:
             ecr_repo_url=os.environ.get("ENVIOR_PREVIEW_ECR_URL", ""),
             region=os.environ.get("AWS_REGION", "us-west-2"),
             build_mode=os.environ.get("ENVIOR_PREVIEW_BUILD_MODE", "ci"),
+            use_spot=os.environ.get("ENVIOR_USE_FARGATE_SPOT", "true").lower() != "false",
+            artifacts_bucket=os.environ.get(
+                "ENVIOR_ARTIFACTS_BUCKET", "envior-artifacts-528965473467"
+            ),
         )
 
     def missing(self) -> list[str]:
@@ -70,6 +77,7 @@ class EcsPreviewBackend:
         elbv2: Any = None,
         push: bool = True,
         image_builder: Any = None,
+        s3: Any = None,
     ):
         missing = config.missing()
         if missing:
@@ -82,7 +90,7 @@ class EcsPreviewBackend:
 
             ecs = ecs or boto3.client("ecs", region_name=config.region)
             elbv2 = elbv2 or boto3.client("elbv2", region_name=config.region)
-        self.ecs, self.elb = ecs, elbv2
+        self.ecs, self.elb, self.s3 = ecs, elbv2, s3
 
     def _allocate_priority(self) -> int:
         """Return the lowest unused ALB listener rule priority >= rule_priority_base."""
@@ -152,25 +160,33 @@ class EcsPreviewBackend:
                 {"Key": "envior-expires-at", "Value": expires.isoformat()},
             ],
         )
-        self.ecs.create_service(
-            cluster=self.cfg.cluster,
-            serviceName=name,
-            taskDefinition=td,
-            desiredCount=1,
-            launchType="FARGATE",
-            networkConfiguration={
+        service_kwargs: dict[str, Any] = {
+            "cluster": self.cfg.cluster,
+            "serviceName": name,
+            "taskDefinition": td,
+            "desiredCount": 1,
+            "networkConfiguration": {
                 "awsvpcConfiguration": {
                     "subnets": self.cfg.subnets,
                     "securityGroups": self.cfg.security_groups,
                     "assignPublicIp": "ENABLED",
                 }
             },
-            loadBalancers=[{"targetGroupArn": tg, "containerName": "app", "containerPort": port}],
-            tags=[
+            "loadBalancers": [
+                {"targetGroupArn": tg, "containerName": "app", "containerPort": port}
+            ],
+            "tags": [
                 {"key": "envior-preview", "value": slug},
                 {"key": "envior-expires-at", "value": expires.isoformat()},
             ],
-        )
+        }
+        if self.cfg.use_spot:
+            service_kwargs["capacityProviderStrategy"] = [
+                {"capacityProvider": "FARGATE_SPOT", "weight": 1}
+            ]
+        else:
+            service_kwargs["launchType"] = "FARGATE"
+        self.ecs.create_service(**service_kwargs)
         return PreviewInfo(
             slug, f"http://{ALB_HOST}/preview/{slug}/", started, expires, image, False
         )
@@ -190,8 +206,38 @@ class EcsPreviewBackend:
     def stop(self, preview: PreviewInfo) -> None:
         self._stop_slug(preview.preview_id)
 
+    def _forensic_snapshot(self, slug: str, svc: dict[str, Any]) -> str | None:
+        """Archive service metadata and tags to S3 before reaping an expired preview."""
+        if self.s3 is None or not self.cfg.artifacts_bucket:
+            return None
+        key = f"forensics/{slug}/snapshot.json"
+        payload = {
+            "slug": slug,
+            "cluster": self.cfg.cluster,
+            "captured_at": datetime.now(UTC).isoformat(),
+            "service_name": svc.get("serviceName"),
+            "status": svc.get("status"),
+            "running_count": svc.get("runningCount", 0),
+            "tags": svc.get("tags", []),
+        }
+        self.s3.put_object(
+            Bucket=self.cfg.artifacts_bucket,
+            Key=key,
+            Body=json.dumps(payload, indent=2).encode("utf-8"),
+            ContentType="application/json",
+        )
+        return key
+
+    def scale_idle_services(self, service_names: list[str], desired_count: int = 0) -> list[str]:
+        """Scale specified ECS services (e.g. idle control-plane/dashboard) to `desired_count`."""
+        for svc_name in service_names:
+            self.ecs.update_service(
+                cluster=self.cfg.cluster, service=svc_name, desiredCount=desired_count
+            )
+        return service_names
+
     def reap_expired(self, now: datetime | None = None) -> list[str]:
-        """Discover ECS services tagged with `envior-preview` and delete expired ones."""
+        """Discover ECS services tagged with `envior-preview`, snapshot, and delete expired ones."""
         current = now or datetime.now(UTC)
         arns = self.ecs.list_services(cluster=self.cfg.cluster).get("serviceArns", [])
         if not arns:
@@ -213,6 +259,7 @@ class EcsPreviewBackend:
                 except ValueError:
                     continue
                 if expires_at <= current:
+                    self._forensic_snapshot(slug, svc)
                     self._stop_slug(slug)
                     reaped.append(slug)
         return reaped
