@@ -108,10 +108,25 @@ _DOCS_CUSTOM_CSS = """
   <div class="poc-brand">
     <span class="poc-logo">E</span>
     <span>POC LAB · Control Plane API</span>
-    <span class="poc-pill">Platform online</span>
+    <span id="poc-cp-status" class="poc-pill">Platform online</span>
   </div>
-  <a class="poc-link" href="http://127.0.0.1:5173/">← Back to POC Lab Dashboard</a>
 </div>
+<script>
+  setInterval(async () => {
+    const el = document.getElementById("poc-cp-status");
+    if (!el) return;
+    try {
+      const r = await fetch("/health");
+      el.textContent = r.ok ? "Platform online" : "Degraded";
+      el.style.color = r.ok ? "#10b981" : "#f43f5e";
+      el.style.background = r.ok ? "rgba(16, 185, 129, 0.14)" : "rgba(244, 63, 94, 0.14)";
+    } catch {
+      el.textContent = "Offline";
+      el.style.color = "#f43f5e";
+      el.style.background = "rgba(244, 63, 94, 0.14)";
+    }
+  }, 5000);
+</script>
 """
 
 

@@ -172,6 +172,8 @@ export function App() {
 
   useEffect(() => {
     loadAll();
+    const timer = window.setInterval(loadAll, 5000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const scopedProjects = activeProjectId
@@ -327,7 +329,7 @@ export function App() {
             <Box size={16} color="var(--accent)" />
             <select
               className="select"
-              style={{ minWidth: 210 }}
+              style={{ minWidth: 190 }}
               value={activeProjectId}
               onChange={(e) => setActiveProjectId(e.target.value)}
             >
@@ -338,7 +340,7 @@ export function App() {
                 </option>
               ))}
             </select>
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            <span className="topbar-hint">
               Choose project → Provision sandbox → Simulate → Test → Report
             </span>
           </div>
@@ -381,8 +383,8 @@ export function App() {
                     Monitor isolated project sandboxes, automated test runs, chaos simulations, and release readiness.
                   </p>
                 </div>
-                <span className="badge badge-emerald">
-                  <CheckCircle2 size={12} /> Operational
+                <span className={`badge ${error ? "badge-rose" : "badge-emerald"}`}>
+                  <CheckCircle2 size={12} /> {error ? "Disconnected" : "Operational"}
                 </span>
               </div>
 
