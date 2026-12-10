@@ -28,7 +28,8 @@ _DOCKERFILES = {
         'EXPOSE {port}\nCMD ["node", "server.js"]\n'
     ),
     "static": (
-        "FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nEXPOSE {port}\n"
+        "FROM nginx:alpine\nCOPY . /usr/share/nginx/html/preview/{slug}/\n"
+        "COPY . /usr/share/nginx/html/\nEXPOSE {port}\n"
         "RUN sed -i 's/listen       80;/listen       {port};/' "
         "/etc/nginx/conf.d/default.conf\n"
     ),
@@ -38,7 +39,9 @@ _ENTRYPOINTS = {
     "python": {
         "main.py": (
             "from fastapi import FastAPI\n\napp = FastAPI()\n\n\n"
-            '@app.get("{health}")\ndef health() -> dict[str, str]:\n'
+            '@app.get("{health}")\n'
+            '@app.get("/preview/{slug}{health}")\n'
+            '@app.get("/preview/{slug}/")\ndef health() -> dict[str, str]:\n'
             '    return {{"status": "ok"}}\n'
         ),
         "requirements.txt": "fastapi\nuvicorn\n",
@@ -104,7 +107,7 @@ def scaffold_project(manifest: dict[str, Any], out_root: Path) -> ScaffoldResult
     project_dir = out_root / slug
     project_dir.mkdir(parents=True, exist_ok=True)
 
-    files: dict[str, str] = {"Dockerfile": _DOCKERFILES[stack].format(port=port)}
+    files: dict[str, str] = {"Dockerfile": _DOCKERFILES[stack].format(port=port, slug=slug)}
     for name, body in _ENTRYPOINTS[stack].items():
         files[name] = body.format(port=port, health=health, slug=slug)
     files[".dockerignore"] = ".git\n__pycache__\nnode_modules\n"

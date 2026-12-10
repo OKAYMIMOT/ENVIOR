@@ -60,6 +60,13 @@ def test_scaffold_generates_files(stack: str, tmp_path: Path) -> None:
     assert result.project_dir.name == "my-demo-app"
     assert "Dockerfile" in result.files
     assert "EXPOSE 8000" in (result.project_dir / "Dockerfile").read_text()
+    # ALB forwards /preview/<slug>/... unchanged, so every stack must answer under that prefix
+    body = "".join(
+        (result.project_dir / f).read_text()
+        for f in result.files
+        if f in ("Dockerfile", "main.py", "server.js")
+    )
+    assert stack == "node" or "/preview/my-demo-app/" in body
 
 
 def test_scaffold_requires_build_section(tmp_path: Path) -> None:

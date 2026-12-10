@@ -38,3 +38,10 @@
 * **Evidence linking:** `ValidationReport.artifact_keys` (JSON), `ReportCreate.artifact_keys`, markdown section "6. Visual E2E Evidence", auto-added column at startup (`_ensure_columns`).
 * **Housekeeping:** repo paths now `Path.home()`-based with `ENVIOR_REPO_PATHS` override; `POST /demo/seed` requires `ENV_DEPLOY`; `on_event` replaced with lifespan.
 * **Next Step:** Add ECR repo + IAM to `infrastructure/aws/ecs`, `tofu plan`, then a supervised first real preview deploy; wire the pipeline's S3 keys into report generation automatically.
+
+## 2026-12-10 (infra applied)
+
+* **Applied to AWS `528965473467`:** `tofu apply` of 6 added / 1 changed / 1 replaced: ECR `envior-previews`, preview SG `sg-0fb54690d8462f24d`, role `envior-prod-control-plane-task` (+ `manage-previews` policy), control-plane task definition re-registered with the task role. Listener ARN output as `preview_listener_arn`.
+* **Prefix fix:** ALB forwards `/preview/<slug>/...` unchanged, so scaffolds now answer under that prefix (nginx copies files into `/preview/<slug>/`, FastAPI routes added; node answers all paths).
+* **Not yet done:** the running control plane still uses the old image and has no `ENVIOR_BUILDER_BACKEND=ecs` env; no real preview has been deployed. Env values needed: `ENVIOR_VPC_ID=vpc-044ce3780a3e80d83`, `ENVIOR_TASK_SGS=sg-0fb54690d8462f24d`, `ENVIOR_PREVIEW_ECR_URL`, `ENVIOR_LISTENER_ARN`, `ENVIOR_EXEC_ROLE_ARN`, `ENVIOR_SUBNETS` (default VPC subnets).
+* **Next Step:** build/push a control-plane image containing the builder, set those env vars in the task definition, then supervised first preview deploy; add Docker to the control-plane image or build previews in CI (control-plane container has no Docker daemon).
