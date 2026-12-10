@@ -70,3 +70,9 @@
 4. [x] Add Secrets Manager secret (`envior/prod/github-preview-pat`), IAM policies (`secretsmanager:GetSecretValue`, `ecs:ListServices`, `ecr:DescribeImages`, and GitHub Actions `s3:GetObject`), and `ENVIOR_*` env vars to `infrastructure/aws/ecs/` (`tofu fmt` + `tofu validate` green; `tofu plan`/`apply` pending AWS credentials).
 5. [ ] Store fine-grained GitHub PAT in Secrets Manager, run `tofu plan`/`tofu apply`, build/push updated control-plane image, and run a supervised first live preview deploy with a static `hello` app.
 6. [ ] Run the HarborLight preview deploy using `templates/harborlight/manifest.yaml`.
+
+## 2026-12-10 (cross-project dissector & reusable component catalog)
+
+* **Blueprint Dissector (`workers/provisioning/catalog.py`):** Scans local repos (and registers GitHub / NotebookLM references) into reusable `feature`, `foundation`, `skill`, `plugin`, `extension`, `workflow`, and `template` components, ranks recommendations against a query or project manifest, and incorporates selected components into new scaffolds (`reused/<project>/<component>/` + `REUSED_COMPONENTS.md`).
+* **Control Plane Catalog API (`apps/control-plane/app/catalog_routes.py`):** Added `GET /api/v1/catalog/components`, `POST /api/v1/catalog/scan`, `POST /api/v1/catalog/register`, and `POST /api/v1/catalog/recommend`, and wired `reuse_components` into `POST /api/v1/builds`.
+* **Verification:** `40 passed` in `pytest` (including `test_catalog.py`), `ruff check` + `ruff format --check` + `mypy packages` all green.

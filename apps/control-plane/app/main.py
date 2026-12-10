@@ -9,6 +9,7 @@ from typing import Annotated
 
 from app.auth import require_permission
 from app.builder_routes import router as builder_router
+from app.catalog_routes import router as catalog_router
 from app.db import Base, engine, get_db
 from app.lab_routes import router as lab_router
 from app.models import AuditEvent, Environment, Project, ProjectTemplate
@@ -182,6 +183,7 @@ app.router.lifespan_context = _lifespan
 
 app.include_router(lab_router)
 app.include_router(builder_router)
+app.include_router(catalog_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

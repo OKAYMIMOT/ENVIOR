@@ -9,11 +9,13 @@ from typing import Annotated, Any
 
 import jsonschema
 from app.auth import require_permission
+from app.catalog_routes import get_catalog_components
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from packages.common_models.rbac import Permission, Role
 from workers.provisioning.builder import BuildError, PreviewInfo, PreviewManager, scaffold_project
+from workers.provisioning.catalog import incorporate_components
 
 router = APIRouter(prefix="/api/v1/builds", tags=["project-builder"])
 
@@ -39,6 +41,7 @@ def _backend(dry_run: bool) -> Any:
 class BuildRequest(BaseModel):
     manifest: dict[str, Any]
     live: bool = False
+    reuse_components: list[str] = Field(default_factory=list)
 
 
 class BuildResponse(BaseModel):
@@ -84,9 +87,14 @@ def create_build(body: BuildRequest, _role: CreateRole) -> BuildResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:  # incomplete ECS config
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    files = list(scaffold.files)
+    if body.reuse_components:
+        matched = get_catalog_components(body.reuse_components)
+        if matched:
+            files.extend(incorporate_components(matched, scaffold.project_dir))
     preview = backend.start(body.manifest, scaffold)
     _PREVIEWS[preview.preview_id] = preview
-    return _to_response(preview, scaffold.files)
+    return _to_response(preview, sorted(set(files)))
 
 
 @router.get("", response_model=list[BuildResponse])
