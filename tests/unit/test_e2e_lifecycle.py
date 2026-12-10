@@ -1,11 +1,19 @@
 """End-to-end integration test for Project -> Environment -> Workers -> AuditEvents."""
 
-from app.main import app
+import sys
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from workers.reporting import ReportingRunner, ReportJobRequest
 from workers.simulation import SimulationJobRequest, SimulationRunner
 from workers.testing import TestingRunner, TestJobRequest
+
+_CONTROL_PLANE_DIR = str(Path(__file__).resolve().parents[2] / "apps" / "control-plane")
+if _CONTROL_PLANE_DIR not in sys.path:
+    sys.path.insert(0, _CONTROL_PLANE_DIR)
+
+from app.main import app  # noqa: E402
 
 client = TestClient(app)
 ADMIN_HEADERS = {"X-User-Role": "platform_admin"}

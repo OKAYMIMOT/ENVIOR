@@ -87,6 +87,22 @@ resource "aws_ecs_task_definition" "control_plane" {
           protocol      = "tcp"
         }
       ]
+      environment = [
+        { name = "AWS_REGION", value = var.region },
+        { name = "ENVIOR_BUILDER_BACKEND", value = "ecs" },
+        { name = "ENVIOR_BUILDER_DRY_RUN", value = "true" },
+        { name = "ENVIOR_MAX_PREVIEWS", value = "2" },
+        { name = "ENVIOR_PREVIEW_BUILD_MODE", value = "ci" },
+        { name = "ENVIOR_ECS_CLUSTER", value = aws_ecs_cluster.envior.name },
+        { name = "ENVIOR_VPC_ID", value = data.aws_vpc.default.id },
+        { name = "ENVIOR_SUBNETS", value = join(",", data.aws_subnets.default.ids) },
+        { name = "ENVIOR_TASK_SGS", value = aws_security_group.previews.id },
+        { name = "ENVIOR_LISTENER_ARN", value = aws_lb_listener.http.arn },
+        { name = "ENVIOR_EXEC_ROLE_ARN", value = aws_iam_role.ecs_task_execution.arn },
+        { name = "ENVIOR_PREVIEW_ECR_URL", value = aws_ecr_repository.previews.repository_url },
+        { name = "ENVIOR_ARTIFACTS_BUCKET", value = aws_s3_bucket.artifacts.bucket },
+        { name = "ENVIOR_GITHUB_PAT_SECRET_ID", value = aws_secretsmanager_secret.github_preview_pat.name },
+      ]
       logConfiguration = {
         logDriver = "awslogs"
         options = {

@@ -26,6 +26,7 @@ export function PreviewsView({
   const [port, setPort] = useState(8080);
   const [health, setHealth] = useState("/index.html");
   const [ttl, setTtl] = useState(30);
+  const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -56,7 +57,7 @@ export function PreviewsView({
         lifecycle: { auto_stop: true, backup_enabled: false, retention_days: 1 },
         build: { ...SAMPLE_BUILD, stack, port, health_check_path: health, preview_ttl_minutes: ttl },
       };
-      const p = await createBuild(manifest);
+      const p = await createBuild(manifest, live);
       onNotify(`Preview ${p.preview_id} ${p.dry_run ? "simulated (dry-run)" : "started"}.`);
       await refresh();
     } catch (e) {
@@ -101,8 +102,12 @@ export function PreviewsView({
           <input value={health} onChange={(e) => setHealth(e.target.value)} />
         </label>
         <label>
-          TTL (minutes)
-          <input type="number" min={5} max={1440} value={ttl} onChange={(e) => setTtl(Number(e.target.value))} />
+          TTL (minutes, max 60)
+          <input type="number" min={5} max={60} value={ttl} onChange={(e) => setTtl(Math.min(60, Number(e.target.value)))} />
+        </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
+          Deploy live to AWS ECS (opt-in; max 2 active previews)
         </label>
         <button disabled={busy} onClick={() => void submit()}>
           {busy ? "Building…" : "Build preview"}

@@ -82,6 +82,7 @@ resource "aws_iam_role_policy" "control_plane_previews" {
           "ecs:UpdateService",
           "ecs:DeleteService",
           "ecs:DescribeServices",
+          "ecs:ListServices",
           "ecs:TagResource",
         ]
         Resource = "*"
@@ -112,6 +113,18 @@ resource "aws_iam_role_policy" "control_plane_previews" {
         Action   = ["s3:PutObject", "s3:GetObject"]
         Resource = "${aws_s3_bucket.artifacts.arn}/*"
       },
+      {
+        Sid      = "PreviewEcrPoll"
+        Effect   = "Allow"
+        Action   = ["ecr:DescribeImages"]
+        Resource = aws_ecr_repository.previews.arn
+      },
+      {
+        Sid      = "PreviewGithubPat"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = aws_secretsmanager_secret.github_preview_pat.arn
+      },
     ]
   })
 }
@@ -126,4 +139,28 @@ output "preview_security_group_id" {
 
 output "preview_listener_arn" {
   value = aws_lb_listener.http.arn
+}
+
+resource "aws_secretsmanager_secret" "github_preview_pat" {
+  name        = "envior/${var.environment_name}/github-preview-pat"
+  description = "Fine-grained GitHub PAT (Actions: write on OKAYMIMOT/envior) for preview image builds"
+}
+
+resource "aws_iam_role_policy" "github_actions_preview_s3" {
+  name = "read-preview-scaffolds"
+  role = aws_iam_role.github_actions_ecr.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "ReadPreviewScaffolds"
+      Effect   = "Allow"
+      Action   = ["s3:GetObject"]
+      Resource = "${aws_s3_bucket.artifacts.arn}/previews/*"
+    }]
+  })
+}
+
+output "github_preview_pat_secret_arn" {
+  value = aws_secretsmanager_secret.github_preview_pat.arn
 }

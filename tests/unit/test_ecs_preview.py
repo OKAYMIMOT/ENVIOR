@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,12 @@ class FakeEcs:
         self.calls.append(("delete_service", kw))
         return {}
 
+    def list_services(self, **kw: Any) -> dict[str, Any]:
+        return {"serviceArns": getattr(self, "service_arns", [])}
+
+    def describe_services(self, **kw: Any) -> dict[str, Any]:
+        return {"services": getattr(self, "services", [])}
+
 
 class FakeElb:
     def __init__(self) -> None:
@@ -46,10 +53,13 @@ class FakeElb:
         return {}
 
     def describe_rules(self, **kw: Any) -> dict[str, Any]:
+        if hasattr(self, "custom_rules"):
+            return {"Rules": self.custom_rules}
         return {
             "Rules": [
                 {
                     "RuleArn": "arn:rule",
+                    "Priority": "1000",
                     "Conditions": [{"Values": ["/preview/my-demo-app/*"]}],
                 }
             ]
@@ -96,3 +106,58 @@ def test_start_and_stop_create_and_remove_everything(tmp_path: Path) -> None:
     assert [c[0] for c in ecs.calls][-2:] == ["update_service", "delete_service"]
     elb_names = [c[0] for c in elb.calls]
     assert "delete_rule" in elb_names and "delete_target_group" in elb_names
+
+
+def test_priority_avoids_collisions_and_ttl_capped_at_60(tmp_path: Path) -> None:
+    ecs, elb = FakeEcs(), FakeElb()
+    elb.custom_rules = [
+        {"RuleArn": "arn:r1", "Priority": "1000", "Conditions": []},
+        {"RuleArn": "arn:r2", "Priority": "1001", "Conditions": []},
+        {"RuleArn": "arn:default", "Priority": "default", "Conditions": []},
+    ]
+    backend = EcsPreviewBackend(CFG, ecs, elb, push=False)
+    m = _manifest()
+    m["build"]["preview_ttl_minutes"] = 240  # exceeds 60-min max
+    preview = backend.start(m, scaffold_project(m, tmp_path))
+    rule = next(kw for n, kw in elb.calls if n == "create_rule")
+    assert rule["Priority"] == 1002
+    assert (preview.expires_at - preview.started_at) <= timedelta(minutes=60)
+
+
+def test_reap_expired_uses_aws_tags() -> None:
+    ecs, elb = FakeEcs(), FakeElb()
+    now = datetime.now(UTC)
+    ecs.service_arns = ["arn:svc/expired", "arn:svc/active"]
+    ecs.services = [
+        {
+            "serviceName": "envior-pv-old-app",
+            "tags": [
+                {"key": "envior-preview", "value": "old-app"},
+                {"key": "envior-expires-at", "value": (now - timedelta(minutes=5)).isoformat()},
+            ],
+        },
+        {
+            "serviceName": "envior-pv-fresh-app",
+            "tags": [
+                {"key": "envior-preview", "value": "fresh-app"},
+                {"key": "envior-expires-at", "value": (now + timedelta(minutes=30)).isoformat()},
+            ],
+        },
+    ]
+    backend = EcsPreviewBackend(CFG, ecs, elb, push=False)
+    reaped = backend.reap_expired(now=now)
+    assert reaped == ["old-app"]
+    deleted = [kw["service"] for n, kw in ecs.calls if n == "delete_service"]
+    assert deleted == ["envior-pv-old-app"]
+
+
+def test_ci_image_builder_delegation(tmp_path: Path) -> None:
+    class FakeCiBuilder:
+        def build_and_push(self, project_dir: Path, slug: str) -> str:
+            return f"123.dkr.ecr.us-west-2.amazonaws.com/envior-previews:{slug}-ci"
+
+    ecs, elb = FakeEcs(), FakeElb()
+    backend = EcsPreviewBackend(CFG, ecs, elb, push=True, image_builder=FakeCiBuilder())
+    m = _manifest()
+    preview = backend.start(m, scaffold_project(m, tmp_path))
+    assert preview.image_tag.endswith(":my-demo-app-ci")

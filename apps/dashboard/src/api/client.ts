@@ -221,11 +221,11 @@ export interface BuildPreview {
 
 export const listBuilds = () => req<BuildPreview[]>("/api/v1/builds", { headers: ADMIN_HEADERS });
 
-export const createBuild = (manifest: Record<string, unknown>) =>
+export const createBuild = (manifest: Record<string, unknown>, live = false) =>
   req<BuildPreview>("/api/v1/builds", {
     method: "POST",
     headers: ADMIN_HEADERS,
-    body: JSON.stringify({ manifest }),
+    body: JSON.stringify({ manifest, live }),
   });
 
 export const destroyBuild = (previewId: string) =>

@@ -1,0 +1,18 @@
+schema_version: "1.0"
+project:
+  id: "harborlight"
+  name: "HarborLight"
+  owner_team: "platform"
+  description: "HarborLight FastAPI service preview manifest"
+  template: "python-fastapi"
+network:
+  project_isolation: true
+environments:
+  - name: "preview"
+    tier: "ephemeral"
+    ttl_hours: 1
+build:
+  stack: "python"
+  port: 8000
+  health_check_path: "/health"
+  preview_ttl_minutes: 60

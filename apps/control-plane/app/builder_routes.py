@@ -18,7 +18,7 @@ from workers.provisioning.builder import BuildError, PreviewInfo, PreviewManager
 router = APIRouter(prefix="/api/v1/builds", tags=["project-builder"])
 
 CreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
-MAX_ACTIVE_PREVIEWS = int(os.environ.get("ENVIOR_MAX_PREVIEWS", "5"))
+MAX_ACTIVE_PREVIEWS = int(os.environ.get("ENVIOR_MAX_PREVIEWS", "2"))
 
 _PREVIEWS: dict[str, PreviewInfo] = {}
 
@@ -38,6 +38,7 @@ def _backend(dry_run: bool) -> Any:
 
 class BuildRequest(BaseModel):
     manifest: dict[str, Any]
+    live: bool = False
 
 
 class BuildResponse(BaseModel):
@@ -75,7 +76,8 @@ def create_build(body: BuildRequest, _role: CreateRole) -> BuildResponse:
     try:
         out_root = Path(tempfile.mkdtemp(prefix="envior-build-"))
         scaffold = scaffold_project(body.manifest, out_root)
-        backend = _backend(_dry_run())
+        dry_run = _dry_run() and not body.live
+        backend = _backend(dry_run)
     except jsonschema.ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.message) from exc
     except BuildError as exc:

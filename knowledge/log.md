@@ -64,9 +64,9 @@
 * **User action required:** Mint the fine-grained GitHub PAT and store it in Secrets Manager (agent will not mint credentials).
 
 ### Next To-Do List (Order of Work)
-1. [ ] Create GitHub Actions `workflow_dispatch` workflow to fetch scaffold zip from S3, build Docker image, and push to `envior-previews` ECR via OIDC.
-2. [ ] Add S3 scaffold upload, GitHub `workflow_dispatch` trigger, and ECR polling to the control plane.
-3. [ ] Implement tag-based preview reaper, 2-concurrent cap, 60-minute max TTL, and collision-safe ALB rule priorities.
-4. [ ] Add Secrets Manager secret + IAM policy and `ENVIOR_*` env vars to `infrastructure/aws/ecs/`, then run `tofu plan` for approval and apply.
-5. [ ] Build/push updated control-plane image and run a supervised first live preview deploy with a static `hello` app.
-6. [ ] Add/verify HarborLight manifest `build` block and run the HarborLight preview deploy.
+1. [x] Create GitHub Actions `workflow_dispatch` workflow (`.github/workflows/build-preview.yml`) to fetch scaffold zip from S3, build Docker image, and push to `envior-previews` ECR via OIDC.
+2. [x] Add S3 scaffold upload, GitHub `workflow_dispatch` trigger, and ECR polling (`workers/provisioning/ci_builder.py`) wired into `EcsPreviewBackend`.
+3. [x] Implement tag-based preview reaper (`reap_expired`), 2-concurrent cap (`ENVIOR_MAX_PREVIEWS=2`), 60-minute max TTL, opt-in `live` request flag, and collision-safe ALB rule priorities (`_allocate_priority`).
+4. [x] Add Secrets Manager secret (`envior/prod/github-preview-pat`), IAM policies (`secretsmanager:GetSecretValue`, `ecs:ListServices`, `ecr:DescribeImages`, and GitHub Actions `s3:GetObject`), and `ENVIOR_*` env vars to `infrastructure/aws/ecs/` (`tofu fmt` + `tofu validate` green; `tofu plan`/`apply` pending AWS credentials).
+5. [ ] Store fine-grained GitHub PAT in Secrets Manager, run `tofu plan`/`tofu apply`, build/push updated control-plane image, and run a supervised first live preview deploy with a static `hello` app.
+6. [ ] Run the HarborLight preview deploy using `templates/harborlight/manifest.yaml`.
