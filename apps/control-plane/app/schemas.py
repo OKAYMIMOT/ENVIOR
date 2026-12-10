@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ProjectCreate(BaseModel):
@@ -86,6 +86,19 @@ class TemplateRead(BaseModel):
     version: str
     description: str
     created_at: datetime
+
+
+class ProjectScaffoldRequest(BaseModel):
+    project_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
+    name: str = Field(min_length=1, max_length=120)
+    owner_team: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=2000)
+
+
+class ProjectScaffoldTemplateRead(BaseModel):
+    slug: str
+    name: str
+    description: str
 
 
 class TestRunCreate(BaseModel):

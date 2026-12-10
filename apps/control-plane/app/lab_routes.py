@@ -18,6 +18,7 @@ from app.models import (
     TestRun,
     ValidationReport,
 )
+from app.project_builder import build_project_scaffold, list_project_scaffold_templates
 from app.real_engine import (
     resolve_repo_path,
     run_real_http_load,
@@ -28,6 +29,8 @@ from app.schemas import (
     AssistantRequest,
     AssistantResponse,
     EnvironmentRead,
+    ProjectScaffoldRequest,
+    ProjectScaffoldTemplateRead,
     ReportCreate,
     ReportRead,
     SecurityFindingCreate,
@@ -38,7 +41,7 @@ from app.schemas import (
     TestRunCreate,
     TestRunRead,
 )
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -52,6 +55,46 @@ router = APIRouter(prefix="/api/v1", tags=["lab-operations"])
 DbSession = Annotated[Session, Depends(get_db)]
 EnvDeployRole = Annotated[Role, Depends(require_permission(Permission.ENV_DEPLOY))]
 ProjectCreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
+
+
+@router.get(
+    "/project-builder/templates",
+    response_model=list[ProjectScaffoldTemplateRead],
+    tags=["project-builder"],
+)
+def list_project_builder_templates() -> list[dict[str, str]]:
+    """List built-in manifests available for project scaffolding."""
+    return list_project_scaffold_templates()
+
+
+@router.post(
+    "/project-builder/{template_slug}",
+    response_class=Response,
+    status_code=status.HTTP_200_OK,
+    tags=["project-builder"],
+)
+def download_project_scaffold(
+    template_slug: str,
+    payload: ProjectScaffoldRequest,
+    _role: ProjectCreateRole,
+) -> Response:
+    """Download a project starter ZIP built from a validated manifest."""
+    try:
+        archive = build_project_scaffold(
+            template_slug,
+            payload.project_id,
+            payload.name,
+            payload.owner_team,
+            payload.description,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return Response(
+        content=archive,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{payload.project_id}.zip"'},
+    )
+
 
 _PROVISION_PATH = [
     EnvironmentState.VALIDATING,

@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import os
 import sys
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
+
+import yaml
 
 os.environ["ENVIOR_DISABLE_REAL_EXEC"] = "1"
 
@@ -155,3 +159,65 @@ def test_full_lab_operations_and_lifecycle() -> None:
     docs = client.get("/docs")
     assert docs.status_code == 200
     assert "POC LAB" in docs.text
+
+
+def test_project_builder_downloads_customized_valid_manifest() -> None:
+    templates = client.get("/api/v1/project-builder/templates")
+    assert templates.status_code == 200
+    assert {item["slug"] for item in templates.json()} == {
+        "ai-application",
+        "api-service",
+        "trading",
+        "web-application",
+    }
+
+    response = client.post(
+        "/api/v1/project-builder/web-application",
+        headers=ADMIN,
+        json={
+            "project_id": "sample-web",
+            "name": "Sample Web",
+            "owner_team": "platform",
+            "description": "A generated starter",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/zip"
+
+    with ZipFile(BytesIO(response.content)) as bundle:
+        manifest = yaml.safe_load(bundle.read("sample-web/manifest.yaml"))
+        assert manifest["project"] == {
+            "id": "sample-web",
+            "name": "Sample Web",
+            "description": "A generated starter",
+            "owner_team": "platform",
+        }
+        assert "sample-web/services/service-1/README.md" in bundle.namelist()
+
+
+def test_project_builder_rejects_unknown_template_and_unsafe_project_id() -> None:
+    payload = {
+        "project_id": "sample-web",
+        "name": "Sample Web",
+        "owner_team": "platform",
+    }
+    denied = client.post(
+        "/api/v1/project-builder/web-application",
+        headers={"X-User-Role": "developer"},
+        json=payload,
+    )
+    assert denied.status_code == 403
+
+    unknown = client.post(
+        "/api/v1/project-builder/not-a-template",
+        headers=ADMIN,
+        json=payload,
+    )
+    assert unknown.status_code == 404
+
+    unsafe = client.post(
+        "/api/v1/project-builder/web-application",
+        headers=ADMIN,
+        json={**payload, "project_id": "../outside"},
+    )
+    assert unsafe.status_code == 422

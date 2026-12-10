@@ -16,3 +16,4 @@ generated:
 - **Database:** `apps/control-plane/app/models.py` + Alembic `0001_initial_schema.py` (`organizations`, `projects`, `environments`, `provisioning_jobs`, `audit_events`).
 - **Contracts:** `packages/manifest-schema/` (JSON Schema v1.0), `packages/common-models/` (15-state lifecycle & 6-role RBAC), `packages/cloud-adapters/`.
 - **Workers:** `workers/provisioning/`, `workers/testing/`, `workers/simulation/`, `workers/reporting/`.
+- **Project Builder:** `GET /api/v1/project-builder/templates` lists built-in manifests; `POST /api/v1/project-builder/{template_slug}` returns a customized, validated ZIP starter bundle. Preview deployment remains separate.
