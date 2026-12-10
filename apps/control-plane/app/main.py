@@ -88,6 +88,15 @@ _DOCS_CUSTOM_CSS = """
   }
   .swagger-ui .btn { background: #181e2c !important; color: #f1f5f9 !important; border-color: #2d374c !important; border-radius: 6px; }
   .swagger-ui .btn.execute { background: #6366f1 !important; border-color: #6366f1 !important; color: #fff !important; }
+  .swagger-ui section.models .model-container { background: #0d1017 !important; border: 1px solid #1f2636 !important; border-radius: 8px; margin: 0 16px 10px !important; }
+  .swagger-ui section.models .model-box { background: transparent !important; }
+  .swagger-ui section.models button, .swagger-ui .model-box-control, .swagger-ui .models-control, .swagger-ui .model-toggle {
+    background: transparent !important; color: #f1f5f9 !important; border: none !important; box-shadow: none !important;
+  }
+  .swagger-ui .model-title__text, .swagger-ui section.models h4 span { color: #f1f5f9 !important; }
+  .swagger-ui .prop-type { color: #818cf8 !important; }
+  .swagger-ui .prop-format, .swagger-ui .model .property.primitive { color: #94a3b8 !important; }
+  .swagger-ui .model-toggle::after { filter: invert(0.85); }
   .swagger-ui svg { fill: #94a3b8 !important; }
 </style>
 <div class="poc-topbar">
