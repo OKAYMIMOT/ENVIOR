@@ -189,7 +189,8 @@ resource "aws_iam_role" "github_actions_ecr" {
           "token.actions.githubusercontent.com:sub" = [
             "repo:OKAYMIMOT/envior:*",
             "repo:OKAYMIMOT/ENVIOR:*",
-            "repo:OKAYMIMOT/*"
+            "repo:OKAYMIMOT/*",
+            "repo:OKAYMIMOT@330191932/envior@1486517959:*"
           ]
         }
       }
