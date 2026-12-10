@@ -14,3 +14,4 @@ generated:
 
 - **API Client:** `apps/dashboard/src/api/client.ts` (`fetchProjects`, `fetchEnvironments`, `createProject`).
 - **Container:** `apps/dashboard/Dockerfile` (Node 20 build → Nginx Alpine).
+- **Visual E2E:** Run `npm run e2e` in `apps/dashboard`; Playwright smoke tests save screenshots and CI uploads test artifacts for seven days.

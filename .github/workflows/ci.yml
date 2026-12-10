@@ -48,3 +48,30 @@ jobs:
           scan-type: fs
           scan-ref: .
           severity: CRITICAL,HIGH
+
+  dashboard-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - name: Install dashboard dependencies
+        working-directory: apps/dashboard
+        run: npm ci
+      - name: Install Playwright Chromium
+        working-directory: apps/dashboard
+        run: npx playwright install --with-deps chromium
+      - name: Run dashboard E2E tests
+        working-directory: apps/dashboard
+        run: npm run e2e
+      - name: Upload visual test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-visual-test-results
+          path: apps/dashboard/test-results/
+          if-no-files-found: warn
+          retention-days: 7
