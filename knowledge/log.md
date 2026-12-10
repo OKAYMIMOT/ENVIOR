@@ -45,3 +45,28 @@
 * **Prefix fix:** ALB forwards `/preview/<slug>/...` unchanged, so scaffolds now answer under that prefix (nginx copies files into `/preview/<slug>/`, FastAPI routes added; node answers all paths).
 * **Not yet done:** the running control plane still uses the old image and has no `ENVIOR_BUILDER_BACKEND=ecs` env; no real preview has been deployed. Env values needed: `ENVIOR_VPC_ID=vpc-044ce3780a3e80d83`, `ENVIOR_TASK_SGS=sg-0fb54690d8462f24d`, `ENVIOR_PREVIEW_ECR_URL`, `ENVIOR_LISTENER_ARN`, `ENVIOR_EXEC_ROLE_ARN`, `ENVIOR_SUBNETS` (default VPC subnets).
 * **Next Step:** build/push a control-plane image containing the builder, set those env vars in the task definition, then supervised first preview deploy; add Docker to the control-plane image or build previews in CI (control-plane container has no Docker daemon).
+
+## 2026-12-10 (preview pipeline design & next to-do list)
+
+### Decisions
+1. **Build location:** GitHub Actions builds and pushes preview images to `envior-previews` via the existing OIDC role; the control plane only deploys already-pushed images (no Docker daemon in the control-plane container).
+2. **Scaffold handoff:** Control plane zips and uploads the scaffold to the S3 artifacts bucket, triggers a GitHub `workflow_dispatch` with the S3 key, and polls ECR until the image appears before deploying.
+3. **GitHub auth:** Fine-grained GitHub PAT (`Actions: write`, `OKAYMIMOT/envior` only) stored in AWS Secrets Manager, read by the control-plane task role.
+4. **Cost guardrails:** Dry-run remains the default; live ECS previews are opt-in per request, capped at 2 concurrent, max 60-minute TTL, with a reaper destroying expired previews.
+5. **Access:** Public but unlisted URLs (random slug suffix) over HTTP only for now; add auth/HTTPS before non-demo workloads.
+6. **First deploys:** Throwaway static `hello` app first to prove the pipeline end-to-end, then `HarborLight`.
+
+### Gaps to Close
+* **Orphaned tasks on restart:** Previews are currently tracked in memory; the reaper must discover previews by their `envior-preview` AWS tag.
+* **ALB rule priority collisions:** Current backend hashes the slug for rule priority; replace with collision-safe priority allocation.
+* **Secrets Manager IAM:** Control-plane task role needs `secretsmanager:GetSecretValue` for the GitHub PAT secret.
+* **HarborLight manifest:** Needs a `build` block verified against supported stacks (`python`, `node`, `static`).
+* **User action required:** Mint the fine-grained GitHub PAT and store it in Secrets Manager (agent will not mint credentials).
+
+### Next To-Do List (Order of Work)
+1. [ ] Create GitHub Actions `workflow_dispatch` workflow to fetch scaffold zip from S3, build Docker image, and push to `envior-previews` ECR via OIDC.
+2. [ ] Add S3 scaffold upload, GitHub `workflow_dispatch` trigger, and ECR polling to the control plane.
+3. [ ] Implement tag-based preview reaper, 2-concurrent cap, 60-minute max TTL, and collision-safe ALB rule priorities.
+4. [ ] Add Secrets Manager secret + IAM policy and `ENVIOR_*` env vars to `infrastructure/aws/ecs/`, then run `tofu plan` for approval and apply.
+5. [ ] Build/push updated control-plane image and run a supervised first live preview deploy with a static `hello` app.
+6. [ ] Add/verify HarborLight manifest `build` block and run the HarborLight preview deploy.
