@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from packages.common_models.rbac import Permission, Role
 from workers.provisioning.builder import BuildError, PreviewInfo, PreviewManager, scaffold_project
 from workers.provisioning.catalog import incorporate_components
+from workers.testing.policy_gate import evaluate_policies
 
 router = APIRouter(prefix="/api/v1/builds", tags=["project-builder"])
 
@@ -42,6 +43,7 @@ class BuildRequest(BaseModel):
     manifest: dict[str, Any]
     live: bool = False
     reuse_components: list[str] = Field(default_factory=list)
+    enforce_policy: bool = False
 
 
 class BuildResponse(BaseModel):
@@ -87,6 +89,11 @@ def create_build(body: BuildRequest, _role: CreateRole) -> BuildResponse:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:  # incomplete ECS config
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if body.enforce_policy:
+        policy = evaluate_policies(scaffold.project_dir)
+        if not policy.passed:
+            msgs = "; ".join(f"{v.rule_id} ({v.control}): {v.message}" for v in policy.violations)
+            raise HTTPException(status_code=422, detail=f"Policy gate failed: {msgs}")
     files = list(scaffold.files)
     if body.reuse_components:
         matched = get_catalog_components(body.reuse_components)
