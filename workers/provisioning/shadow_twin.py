@@ -1,4 +1,4 @@
-"""1-Click Customer Shadow Twin: convert sanitized docker-compose into an isolated ENVIOR manifest."""
+"""1-Click Shadow Twin: convert sanitized docker-compose into an isolated ENVIOR manifest."""
 
 from __future__ import annotations
 

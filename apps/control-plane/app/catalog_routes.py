@@ -18,6 +18,7 @@ from workers.provisioning.catalog import (
     dissect_local_repo,
     recommend_components,
 )
+from workers.provisioning.recipes import BUILTIN_RECIPES, resolve_recipes
 
 router = APIRouter(prefix="/api/v1/catalog", tags=["reusable-catalog"])
 CreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
@@ -148,3 +149,13 @@ def recommend_for_project(body: RecommendRequest) -> list[RecommendationResponse
         limit=body.limit,
     )
     return [RecommendationResponse(component=_to_resp(c), score=s) for c, s in ranked]
+
+
+@router.get("/recipes")
+def list_recipes() -> list[dict[str, Any]]:
+    return [r.to_dict() for r in BUILTIN_RECIPES]
+
+
+@router.post("/recipes/resolve")
+def resolve_selected_recipes(recipe_ids: list[str]) -> dict[str, Any]:
+    return resolve_recipes(recipe_ids, list(_CATALOG.values()))
