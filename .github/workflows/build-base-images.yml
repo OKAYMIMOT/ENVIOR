@@ -1,0 +1,58 @@
+name: Build Pre-Baked Base Images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infrastructure/docker/**"
+      - ".github/workflows/build-base-images.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-bases:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-west-2
+      ECR_REGISTRY: 528965473467.dkr.ecr.us-west-2.amazonaws.com
+      ECR_REPO: envior-previews
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Configure AWS credentials
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push base-python
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
+          docker buildx build --push \
+            -f infrastructure/docker/base-python.Dockerfile \
+            -t "${ECR_REGISTRY}/${ECR_REPO}:base-python" \
+            --cache-from "type=registry,ref=${ECR_REGISTRY}/${ECR_REPO}:cache-base-python" \
+            --cache-to "type=registry,ref=${ECR_REGISTRY}/${ECR_REPO}:cache-base-python,mode=max" \
+            infrastructure/docker
+
+      - name: Build and push base-node
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
+          docker buildx build --push \
+            -f infrastructure/docker/base-node.Dockerfile \
+            -t "${ECR_REGISTRY}/${ECR_REPO}:base-node" \
+            --cache-from "type=registry,ref=${ECR_REGISTRY}/${ECR_REPO}:cache-base-node" \
+            --cache-to "type=registry,ref=${ECR_REGISTRY}/${ECR_REPO}:cache-base-node,mode=max" \
+            infrastructure/docker

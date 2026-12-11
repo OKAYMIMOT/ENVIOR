@@ -26,3 +26,10 @@ def test_policy_gate_passes_hardened_project(tmp_path: Path) -> None:
     res = evaluate_policies(tmp_path)
     assert res.passed is True
     assert res.violations == ()
+
+
+def test_repo_base_dockerfiles_pass_policy_gate() -> None:
+    docker_dir = Path(__file__).resolve().parents[2] / "infrastructure" / "docker"
+    res = evaluate_policies(docker_dir)
+    assert res.passed is True
+    assert res.violations == ()
