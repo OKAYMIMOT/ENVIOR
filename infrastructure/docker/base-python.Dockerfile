@@ -1,7 +1,11 @@
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
-RUN pip install --no-cache-dir fastapi uvicorn pydantic pyyaml && \
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/* && \
+    pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir fastapi uvicorn pydantic pyyaml && \
     useradd -m appuser && \
     chown -R appuser:appuser /app
 

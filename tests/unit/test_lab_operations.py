@@ -41,16 +41,22 @@ ADMIN = {"X-User-Role": "platform_admin"}
 
 
 def test_full_lab_operations_and_lifecycle() -> None:
-    # 1. Seed clean user projects
-    seed = client.post("/api/v1/demo/seed", headers=ADMIN)
-    assert seed.status_code == 201
-    assert seed.json()["projects"] == 3
-    assert seed.json()["environments"] == 3
+    # 1. Create a test fixture project and environment (demo/seed is removed)
+    assert client.post("/api/v1/demo/seed", headers=ADMIN).status_code == 404
 
-    projects = client.get("/api/v1/projects").json()
-    envs = client.get("/api/v1/environments").json()
-    harborlight = next(p for p in projects if p["slug"] == "harborlight")
-    hl_env = next(e for e in envs if e["project_id"] == harborlight["id"])
+    harborlight = client.post(
+        "/api/v1/projects",
+        headers=ADMIN,
+        json={"slug": "lab-ops-fixture", "name": "Lab Ops Fixture", "owner_team": "platform"},
+    ).json()
+    hl_env = client.post(
+        "/api/v1/environments",
+        headers=ADMIN,
+        json={"project_id": harborlight["id"], "name": "harborlight-lab"},
+    ).json()
+    hl_env = client.post(
+        f"/api/v1/environments/{hl_env['id']}/provision-all", headers=ADMIN
+    ).json()
     assert hl_env["state"] == "READY"
 
     # 2. Lifecycle: stop -> start -> reset -> destroy on a newly created env
@@ -155,7 +161,6 @@ def test_full_lab_operations_and_lifecycle() -> None:
     ).json()
     assert ev["artifact_keys"] == ["e2e/env-1/env-1-failure.png"]
     assert "e2e/env-1/env-1-failure.png" in ev["markdown_body"]
-    assert client.post("/api/v1/demo/seed").status_code in (401, 403)
 
     ai = client.post(
         "/api/v1/assistant/analyze",

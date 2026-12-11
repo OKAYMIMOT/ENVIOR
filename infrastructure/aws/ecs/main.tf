@@ -23,6 +23,17 @@ variable "environment_name" {
   default = "prod"
 }
 
+variable "acm_certificate_arn" {
+  type        = string
+  default     = ""
+  description = "ACM certificate ARN for ALB HTTPS listener. When set, HTTP:80 redirects 301 to HTTPS:443."
+}
+
+locals {
+  enable_https        = var.acm_certificate_arn != ""
+  active_listener_arn = local.enable_https ? aws_lb_listener.https[0].arn : aws_lb_listener.http.arn
+}
+
 resource "aws_ecs_cluster" "envior" {
   name = "envior-${var.environment_name}"
 
@@ -55,16 +66,40 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+# Least-privilege execution role policy: ONLY allow injecting the DB URL secret at container startup.
+resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
+  name = "read-db-secret"
+  role = aws_iam_role.ecs_task_execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "ReadDatabaseUrlSecret"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = [aws_secretsmanager_secret.db_url.arn]
+    }]
+  })
+}
+
 resource "aws_ecr_repository" "control_plane" {
   name                 = "envior-control-plane"
   image_tag_mutability = "MUTABLE"
   force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
 }
 
 resource "aws_ecr_repository" "dashboard" {
   name                 = "envior-dashboard"
   image_tag_mutability = "MUTABLE"
   force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
 }
 
 resource "aws_ecs_task_definition" "control_plane" {
@@ -98,11 +133,18 @@ resource "aws_ecs_task_definition" "control_plane" {
         { name = "ENVIOR_SUBNETS", value = join(",", data.aws_subnets.default.ids) },
         { name = "ENVIOR_TASK_SGS", value = aws_security_group.previews.id },
         { name = "ENVIOR_AIRGAPPED_SGS", value = aws_security_group.previews_airgapped.id },
-        { name = "ENVIOR_LISTENER_ARN", value = aws_lb_listener.http.arn },
+        { name = "ENVIOR_LISTENER_ARN", value = local.active_listener_arn },
+        { name = "ENVIOR_PUBLIC_SCHEME", value = local.enable_https ? "https" : "http" },
         { name = "ENVIOR_EXEC_ROLE_ARN", value = aws_iam_role.ecs_task_execution.arn },
         { name = "ENVIOR_PREVIEW_ECR_URL", value = aws_ecr_repository.previews.repository_url },
         { name = "ENVIOR_ARTIFACTS_BUCKET", value = aws_s3_bucket.artifacts.bucket },
         { name = "ENVIOR_GITHUB_PAT_SECRET_ID", value = aws_secretsmanager_secret.github_preview_pat.name },
+      ]
+      secrets = [
+        {
+          name      = "DATABASE_URL"
+          valueFrom = aws_secretsmanager_secret.db_url.arn
+        }
       ]
       logConfiguration = {
         logDriver = "awslogs"
@@ -189,9 +231,7 @@ resource "aws_iam_role" "github_actions_ecr" {
         StringLike = {
           "token.actions.githubusercontent.com:sub" = [
             "repo:OKAYMIMOT/envior:*",
-            "repo:OKAYMIMOT/ENVIOR:*",
-            "repo:OKAYMIMOT/*",
-            "repo:OKAYMIMOT@330191932/envior@1486517959:*"
+            "repo:OKAYMIMOT/ENVIOR:*"
           ]
         }
       }
@@ -227,6 +267,13 @@ resource "aws_security_group" "alb" {
   ingress {
     from_port   = 80
     to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
@@ -307,14 +354,44 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
 
+  dynamic "default_action" {
+    for_each = local.enable_https ? [1] : []
+    content {
+      type = "redirect"
+      redirect {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
+  }
+
+  dynamic "default_action" {
+    for_each = local.enable_https ? [] : [1]
+    content {
+      type             = "forward"
+      target_group_arn = aws_lb_target_group.dashboard.arn
+    }
+  }
+}
+
+resource "aws_lb_listener" "https" {
+  count             = local.enable_https ? 1 : 0
+  load_balancer_arn = aws_lb.envior.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = var.acm_certificate_arn
+
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.dashboard.arn
   }
 }
 
+# Control-plane static rules are reserved in priorities 1-999; previews allocate >= 1000.
 resource "aws_lb_listener_rule" "api" {
-  listener_arn = aws_lb_listener.http.arn
+  listener_arn = local.active_listener_arn
   priority     = 10
 
   action {
@@ -348,6 +425,11 @@ resource "aws_ecs_service" "control_plane" {
     container_port   = 8000
   }
 
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   depends_on = [aws_lb_listener.http]
 }
 
@@ -368,6 +450,11 @@ resource "aws_ecs_service" "dashboard" {
     target_group_arn = aws_lb_target_group.dashboard.arn
     container_name   = "dashboard"
     container_port   = 80
+  }
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
   }
 
   depends_on = [aws_lb_listener.http]

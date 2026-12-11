@@ -19,7 +19,6 @@ import {
   createTestRun,
   generateReport,
   runRepoSecurityScan,
-  seedDemoWorkspace,
   updateSecurityFinding,
   type AuditEvent,
   type Environment,
@@ -809,28 +808,7 @@ export function ReportsView({
   );
 }
 
-export function SettingsView({
-  onRefresh,
-  onResetWorkspace,
-  onNotify,
-  onError,
-}: {
-  onRefresh: () => void;
-  onResetWorkspace: () => void;
-  onNotify: (msg: string) => void;
-  onError: (msg: string) => void;
-}) {
-  const handleSeed = async () => {
-    try {
-      await seedDemoWorkspace();
-      onResetWorkspace();
-      onNotify("Reset workspace to your 3 projects (Harborlight, MovingOn, FilmBrain) with clean READY sandboxes.");
-      onRefresh();
-    } catch (e: unknown) {
-      onError(e instanceof Error ? e.message : "Failed to reset workspace");
-    }
-  };
-
+export function SettingsView() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div>
@@ -873,11 +851,6 @@ export function SettingsView({
             <div><strong>RDS PostgreSQL 16:</strong> <code>envior-prod-pg</code> (Secrets Manager encrypted)</div>
             <div><strong>SQS Queue:</strong> <code>envior-prod-jobs</code> + DLQ</div>
             <div><strong>S3 State &amp; Artifacts:</strong> <code>envior-tofu-state-528965473467</code> · <code>envior-artifacts-528965473467</code></div>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            <button type="button" className="btn btn-primary" onClick={() => void handleSeed()}>
-              <RefreshCw size={14} /> Reset Workspace to My Projects (Clean Slate)
-            </button>
           </div>
         </div>
       </div>

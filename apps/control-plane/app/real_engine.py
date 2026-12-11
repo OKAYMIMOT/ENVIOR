@@ -15,12 +15,8 @@ from pathlib import Path
 
 
 def _load_repo_paths() -> dict[str, Path]:
-    """Repo roots: defaults under the user's home; override with ENVIOR_REPO_PATHS (JSON)."""
-    home = Path.home()
+    """Repo roots: defaults to ENVIOR; override/add with ENVIOR_REPO_PATHS (JSON)."""
     paths = {
-        "harborlight": home / "harborlight",
-        "movingon": home / "movingon",
-        "filmbrain": home / "filmbrain",
         "envior": Path(__file__).resolve().parents[3],
     }
     override = os.environ.get("ENVIOR_REPO_PATHS")

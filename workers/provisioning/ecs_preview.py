@@ -13,7 +13,9 @@ from workers.provisioning.builder import ALB_HOST, PreviewInfo, ScaffoldResult, 
 from workers.provisioning.traffic_capture import sidecar_container_def
 
 MAX_PREVIEW_TTL_MINUTES = 60
+RESERVED_CONTROL_PLANE_MAX_PRIORITY = 999
 MAX_RULE_PRIORITY = 50000
+MAX_PRIORITY_RETRIES = 5
 
 
 @dataclass(frozen=True)
@@ -95,18 +97,51 @@ class EcsPreviewBackend:
             elbv2 = elbv2 or boto3.client("elbv2", region_name=config.region)
         self.ecs, self.elb, self.s3 = ecs, elbv2, s3
 
-    def _allocate_priority(self) -> int:
-        """Return the lowest unused ALB listener rule priority >= rule_priority_base."""
+    def _allocate_priority(self, exclude: set[int] | None = None) -> int:
+        """Return the lowest unused ALB listener rule priority >= max(rule_priority_base, 1000)."""
+        base = max(self.cfg.rule_priority_base, RESERVED_CONTROL_PLANE_MAX_PRIORITY + 1)
         rules = self.elb.describe_rules(ListenerArn=self.cfg.listener_arn).get("Rules", [])
-        used: set[int] = set()
+        used: set[int] = set(exclude or ())
         for rule in rules:
             prio = str(rule.get("Priority", ""))
             if prio.isdigit():
                 used.add(int(prio))
-        for candidate in range(self.cfg.rule_priority_base, MAX_RULE_PRIORITY):
+        for candidate in range(base, MAX_RULE_PRIORITY):
             if candidate not in used:
                 return candidate
         raise RuntimeError("No available ALB listener rule priorities.")
+
+    def _create_rule_with_retry(
+        self, slug: str, target_group_arn: str, expires: datetime
+    ) -> int:
+        """Create (or safely replace) a preview ALB rule with collision detection and retry."""
+        path_pattern = f"/preview/{slug}/*"
+        existing = self.elb.describe_rules(ListenerArn=self.cfg.listener_arn).get("Rules", [])
+        for rule in existing:
+            for cond in rule.get("Conditions", []):
+                if path_pattern in cond.get("Values", []):
+                    self.elb.delete_rule(RuleArn=rule["RuleArn"])
+
+        tried: set[int] = set()
+        for _attempt in range(MAX_PRIORITY_RETRIES):
+            priority = self._allocate_priority(exclude=tried)
+            tried.add(priority)
+            try:
+                self.elb.create_rule(
+                    ListenerArn=self.cfg.listener_arn,
+                    Priority=priority,
+                    Conditions=[{"Field": "path-pattern", "Values": [path_pattern]}],
+                    Actions=[{"Type": "forward", "TargetGroupArn": target_group_arn}],
+                    Tags=[
+                        {"Key": "envior-preview", "Value": slug},
+                        {"Key": "envior-expires-at", "Value": expires.isoformat()},
+                    ],
+                )
+                return priority
+            except Exception as exc:
+                if "PriorityInUse" not in str(exc):
+                    raise
+        raise RuntimeError("Failed to allocate a collision-free ALB rule priority after retries.")
 
     def _push_image(self, scaffold: ScaffoldResult, slug: str) -> str:
         if self.image_builder is not None:
@@ -157,16 +192,7 @@ class EcsPreviewBackend:
             TargetType="ip",
             HealthCheckPath=build["health_check_path"],
         )["TargetGroups"][0]["TargetGroupArn"]
-        self.elb.create_rule(
-            ListenerArn=self.cfg.listener_arn,
-            Priority=self._allocate_priority(),
-            Conditions=[{"Field": "path-pattern", "Values": [f"/preview/{slug}/*"]}],
-            Actions=[{"Type": "forward", "TargetGroupArn": tg}],
-            Tags=[
-                {"Key": "envior-preview", "Value": slug},
-                {"Key": "envior-expires-at", "Value": expires.isoformat()},
-            ],
-        )
+        self._create_rule_with_retry(slug, tg, expires)
         outbound = manifest.get("network", {}).get("outbound_policy", "restricted")
         sgs = (
             self.cfg.airgapped_security_groups
@@ -200,8 +226,9 @@ class EcsPreviewBackend:
         else:
             service_kwargs["launchType"] = "FARGATE"
         self.ecs.create_service(**service_kwargs)
+        scheme = os.environ.get("ENVIOR_PUBLIC_SCHEME", "https")
         return PreviewInfo(
-            slug, f"http://{ALB_HOST}/preview/{slug}/", started, expires, image, False
+            slug, f"{scheme}://{ALB_HOST}/preview/{slug}/", started, expires, image, False
         )
 
     def _stop_slug(self, slug: str) -> None:

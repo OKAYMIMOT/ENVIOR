@@ -25,7 +25,7 @@ CreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREAT
 
 _CATALOG: dict[str, ReusableComponent] = {}
 
-DEFAULT_WORKSPACE_REPOS = ("ENVIOR", "harborlight", "movingon", "filmbrain")
+DEFAULT_WORKSPACE_REPOS = ("ENVIOR",)
 
 
 def get_catalog_components(ids: list[str] | None = None) -> list[ReusableComponent]:

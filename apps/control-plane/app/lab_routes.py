@@ -12,7 +12,6 @@ from app.models import (
     AuditEvent,
     Environment,
     Project,
-    ProjectTemplate,
     SecurityFinding,
     SimulationRun,
     TestRun,
@@ -586,93 +585,3 @@ def analyze_workspace(payload: AssistantRequest, db: DbSession) -> AssistantResp
         f"No infrastructure changes were made automatically — approve any recommended step below."
     )
     return AssistantResponse(analysis=analysis, recommended_actions=actions, risk_level=risk)
-
-
-@router.post("/demo/seed", status_code=status.HTTP_201_CREATED)
-def seed_demo_workspace(db: DbSession, _role: EnvDeployRole) -> dict[str, int]:
-    """Reset workspace to only the user's real projects with clean READY sandboxes (no fake runs)."""
-    from sqlalchemy import delete
-
-    db.execute(delete(ValidationReport))
-    db.execute(delete(SecurityFinding))
-    db.execute(delete(SimulationRun))
-    db.execute(delete(TestRun))
-    db.execute(delete(AuditEvent))
-    db.execute(delete(Environment))
-    db.execute(delete(Project))
-    db.flush()
-
-    templates = [
-        (
-            "web-application",
-            "Full-Stack SaaS Application",
-            "1.2.0",
-            "React SPA + FastAPI + Isolated RDS PostgreSQL",
-        ),
-        (
-            "ai-application",
-            "AI Agents & Vector Stack",
-            "1.0.0",
-            "Agent Orchestrator + FastAPI + pgvector",
-        ),
-        (
-            "api-service",
-            "Hardened Microservice API",
-            "1.0.0",
-            "Containerized API + Private VPC + Zero-Trust IAM",
-        ),
-    ]
-    for slug, name, ver, desc in templates:
-        if db.scalar(select(ProjectTemplate).where(ProjectTemplate.slug == slug)) is None:
-            db.add(ProjectTemplate(slug=slug, name=name, version=ver, description=desc))
-
-    my_projects = [
-        (
-            "harborlight",
-            "Harborlight",
-            "miles",
-            "Nonprofit community operations workspace (C:\\Users\\miles\\harborlight)",
-        ),
-        (
-            "movingon",
-            "MovingOn",
-            "miles",
-            "AI estate liquidation platform (C:\\Users\\miles\\movingon)",
-        ),
-        (
-            "filmbrain",
-            "FilmBrain",
-            "miles",
-            "AI film research & indexing application (C:\\Users\\miles\\filmbrain)",
-        ),
-    ]
-    proj_map: dict[str, Project] = {}
-    for slug, name, team, desc in my_projects:
-        proj = Project(slug=slug, name=name, owner_team=team, description=desc)
-        db.add(proj)
-        db.flush()
-        proj_map[slug] = proj
-
-    env_specs = [
-        ("harborlight", "harborlight-lab", "sandbox", "us-west-2", "READY"),
-        ("movingon", "movingon-lab", "sandbox", "us-west-2", "READY"),
-        ("filmbrain", "filmbrain-lab", "sandbox", "us-west-2", "READY"),
-    ]
-    for p_slug, e_name, e_type, region, state in env_specs:
-        proj = proj_map[p_slug]
-        env = Environment(
-            project_id=proj.id, name=e_name, env_type=e_type, region=region, state=state
-        )
-        db.add(env)
-        db.flush()
-        db.add(
-            AuditEvent(
-                actor="workspace-init",
-                action="environment.ready",
-                resource_type="environment",
-                resource_id=env.id,
-            )
-        )
-
-    db.commit()
-    return {"projects": len(proj_map), "environments": len(env_specs)}

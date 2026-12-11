@@ -515,7 +515,7 @@ export function App() {
               <div className="card">
                 <strong style={{ fontSize: 13, display: "block", marginBottom: 10 }}>Register New Project</strong>
                 <form onSubmit={handleCreateProject} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <input className="input" placeholder="slug (e.g. harborlight)" value={slug} onChange={(e) => setSlug(e.target.value)} required />
+                  <input className="input" placeholder="slug (e.g. my-service)" value={slug} onChange={(e) => setSlug(e.target.value)} required />
                   <input className="input" placeholder="project name" value={projName} onChange={(e) => setProjName(e.target.value)} required />
                   <input className="input" placeholder="owner team (e.g. platform)" value={ownerTeam} onChange={(e) => setOwnerTeam(e.target.value)} required />
                   <input className="input" style={{ minWidth: 220 }} placeholder="short description" value={projDesc} onChange={(e) => setProjDesc(e.target.value)} />
@@ -744,14 +744,7 @@ export function App() {
             />
           )}
 
-          {section === "settings" && (
-            <SettingsView
-              onRefresh={loadAll}
-              onResetWorkspace={() => setActiveProjectId("")}
-              onNotify={notify}
-              onError={setError}
-            />
-          )}
+          {section === "settings" && <SettingsView />}
           {section === "previews" && <PreviewsView onNotify={notify} onError={setError} />}
         </main>
       </div>

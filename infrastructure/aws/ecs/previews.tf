@@ -152,7 +152,7 @@ output "preview_security_group_id" {
 }
 
 output "preview_listener_arn" {
-  value = aws_lb_listener.http.arn
+  value = local.active_listener_arn
 }
 
 resource "aws_secretsmanager_secret" "github_preview_pat" {

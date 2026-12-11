@@ -202,12 +202,6 @@ export const askAssistant = (payload: { project_id?: string | null; prompt: stri
     body: JSON.stringify(payload),
   });
 
-export const seedDemoWorkspace = () =>
-  req<{ projects: number; environments: number }>("/api/v1/demo/seed", {
-    method: "POST",
-    headers: ADMIN_HEADERS,
-  });
-
 
 export interface BuildPreview {
   preview_id: string;
