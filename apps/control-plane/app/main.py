@@ -17,6 +17,7 @@ from app.fde_routes import router as fde_router
 from app.intelligence_routes import router as intelligence_router
 from app.jobs_routes import router as jobs_router
 from app.lab_routes import router as lab_router
+from app.memory_routes import router as memory_router
 from app.models import AuditEvent, Environment, Project, ProjectTemplate
 from app.schemas import (
     AuditEventRead,
@@ -203,6 +204,7 @@ app.include_router(catalog_router)
 app.include_router(fde_router)
 app.include_router(intelligence_router)
 app.include_router(jobs_router)
+app.include_router(memory_router)
 _CORS_ORIGINS = [
     o.strip()
     for o in os.environ.get(
