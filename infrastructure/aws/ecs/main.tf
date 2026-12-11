@@ -1,6 +1,12 @@
 # ECS Fargate Runtime for Control Plane & Dashboard
 terraform {
   required_version = ">= 1.7.0"
+  backend "s3" {
+    bucket  = "envior-tofu-state-528965473467"
+    key     = "ecs/terraform.tfstate"
+    region  = "us-west-2"
+    encrypt = true
+  }
   required_providers {
     aws = {
       source  = "hashicorp/aws"

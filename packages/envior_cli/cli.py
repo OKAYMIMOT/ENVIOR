@@ -1,0 +1,165 @@
+"""Envior CLI — API-first interface for the Envior Control Plane."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+DEFAULT_API_URL = "https://enviorlab.app"
+CONFIG_PATH = Path.home() / ".envior" / "config.json"
+
+
+def load_config(config_path: Path = CONFIG_PATH) -> dict[str, str]:
+    """Load CLI config from disk with environment variable overrides."""
+    data: dict[str, str] = {}
+    if config_path.is_file():
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            data = {str(k): str(v) for k, v in raw.items()}
+    return {
+        "url": os.environ.get("ENVIOR_API_URL", data.get("url", DEFAULT_API_URL)).rstrip("/"),
+        "token": os.environ.get("ENVIOR_API_TOKEN", data.get("token", "")),
+        "role": os.environ.get("ENVIOR_USER_ROLE", data.get("role", "platform_admin")),
+    }
+
+
+def save_config(url: str, token: str, role: str, config_path: Path = CONFIG_PATH) -> Path:
+    """Persist CLI configuration to ~/.envior/config.json."""
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {"url": url.rstrip("/"), "token": token, "role": role}
+    config_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return config_path
+
+
+def api_request(
+    method: str,
+    path: str,
+    body: dict[str, Any] | None = None,
+    config: dict[str, str] | None = None,
+) -> Any:
+    """Send an authenticated JSON request to the Envior Control Plane API."""
+    cfg = config or load_config()
+    url = f"{cfg['url']}{path}"
+    headers: dict[str, str] = {
+        "Accept": "application/json",
+        "X-User-Role": cfg.get("role", "platform_admin"),
+    }
+    if cfg.get("token"):
+        headers["Authorization"] = f"Bearer {cfg['token']}"
+    data: bytes | None = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise SystemExit(f"HTTP {exc.code} from {method} {url}: {detail}") from exc
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"Connection error for {url}: {exc.reason}") from exc
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="envior", description="Envior Control Plane CLI")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("health", help="Check live Control Plane /health endpoint")
+
+    auth_p = sub.add_parser("auth", help="Configure API URL and Bearer token")
+    auth_sub = auth_p.add_subparsers(dest="auth_cmd", required=True)
+    cfg_p = auth_sub.add_parser("configure", help="Save API URL and token to ~/.envior/config.json")
+    cfg_p.add_argument("--url", default=DEFAULT_API_URL)
+    cfg_p.add_argument("--token", default="")
+    cfg_p.add_argument("--role", default="platform_admin")
+
+    proj_p = sub.add_parser("projects", help="Manage projects")
+    proj_sub = proj_p.add_subparsers(dest="proj_cmd", required=True)
+    proj_sub.add_parser("list", help="List registered projects")
+    proj_create = proj_sub.add_parser("create", help="Create a new project")
+    proj_create.add_argument("slug")
+    proj_create.add_argument("name")
+    proj_create.add_argument("--team", default="platform")
+
+    env_p = sub.add_parser("envs", help="Manage isolated environments")
+    env_sub = env_p.add_subparsers(dest="env_cmd", required=True)
+    env_sub.add_parser("list", help="List environments")
+    env_create = env_sub.add_parser("create", help="Create an environment")
+    env_create.add_argument("project_id")
+    env_create.add_argument("name")
+    env_prov = env_sub.add_parser("provision", help="Provision an environment to READY")
+    env_prov.add_argument("environment_id")
+
+    gate_p = sub.add_parser("gate", help="Run SecurityGate against a repository")
+    gate_p.add_argument("repo_path")
+    gate_p.add_argument("--target-url", default=None)
+
+    bundle_p = sub.add_parser("bundle", help="Generate a compliance evidence bundle")
+    bundle_p.add_argument("project_slug")
+
+    twin_p = sub.add_parser("shadow-twin", help="Import docker-compose.yml into an ENVIOR manifest")
+    twin_p.add_argument("project_name")
+    twin_p.add_argument("compose_file")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.command == "auth" and args.auth_cmd == "configure":
+        path = save_config(args.url, args.token, args.role)
+        print(json.dumps({"saved": str(path), "url": args.url.rstrip("/")}, indent=2))
+        return 0
+
+    if args.command == "health":
+        res = api_request("GET", "/health")
+    elif args.command == "projects":
+        if args.proj_cmd == "list":
+            res = api_request("GET", "/api/v1/projects")
+        else:
+            res = api_request(
+                "POST",
+                "/api/v1/projects",
+                {"slug": args.slug, "name": args.name, "owner_team": args.team},
+            )
+    elif args.command == "envs":
+        if args.env_cmd == "list":
+            res = api_request("GET", "/api/v1/environments")
+        elif args.env_cmd == "create":
+            res = api_request(
+                "POST",
+                "/api/v1/environments",
+                {"project_id": args.project_id, "name": args.name},
+            )
+        else:
+            res = api_request("POST", f"/api/v1/environments/{args.environment_id}/provision-all")
+    elif args.command == "gate":
+        payload: dict[str, Any] = {"repo_path": args.repo_path}
+        if args.target_url:
+            payload["target_url"] = args.target_url
+        res = api_request("POST", "/api/v1/security/gate", payload)
+    elif args.command == "bundle":
+        res = api_request("POST", "/api/v1/reports/bundle", {"project_slug": args.project_slug})
+    elif args.command == "shadow-twin":
+        compose_yaml = Path(args.compose_file).read_text(encoding="utf-8")
+        res = api_request(
+            "POST",
+            "/api/v1/shadow-twin/import",
+            {"project_name": args.project_name, "compose_yaml": compose_yaml},
+        )
+    else:
+        return 1
+
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

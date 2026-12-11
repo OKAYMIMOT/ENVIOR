@@ -53,7 +53,28 @@ def require_permission(
     ) -> Role:
         auth_mode = os.getenv("ENVIOR_AUTH_MODE", "dev")
         role_value = x_user_role
-        if auth_mode in {"jwt", "oidc"} or (authorization and authorization.startswith("Bearer ")):
+        if auth_mode == "token":
+            expected_token = os.getenv("ENVIOR_API_TOKEN", "")
+            if not expected_token:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="ENVIOR_API_TOKEN is not configured.",
+                )
+            if not authorization or not authorization.startswith("Bearer "):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Missing Bearer API token.",
+                )
+            provided = authorization.removeprefix("Bearer ").strip()
+            if not hmac.compare_digest(provided, expected_token):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid API token.",
+                )
+            role_value = x_user_role or Role.PLATFORM_ADMIN.value
+        elif auth_mode in {"jwt", "oidc"} or (
+            authorization and authorization.startswith("Bearer ")
+        ):
             if not authorization or not authorization.startswith("Bearer "):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,

@@ -15,6 +15,9 @@ dependencies = [
     "alembic>=1.13.0",
 ]
 
+[project.scripts]
+envior = "packages.envior_cli.cli:main"
+
 [project.optional-dependencies]
 e2e = [
     "playwright>=1.45.0",

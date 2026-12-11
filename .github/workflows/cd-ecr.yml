@@ -35,16 +35,42 @@ jobs:
         if: vars.AWS_ROLE_TO_ASSUME != ''
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push Control Plane
+      - name: Build Control Plane
         if: vars.AWS_ROLE_TO_ASSUME != ''
         run: |
           docker build -t $ECR_REGISTRY/envior-control-plane:${{ github.sha }} -t $ECR_REGISTRY/envior-control-plane:latest -f apps/control-plane/Dockerfile .
+
+      - name: Scan Control Plane image (Trivy)
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.ECR_REGISTRY }}/envior-control-plane:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Push Control Plane
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
           docker push $ECR_REGISTRY/envior-control-plane:${{ github.sha }}
           docker push $ECR_REGISTRY/envior-control-plane:latest
 
-      - name: Build and push Dashboard
+      - name: Build Dashboard
         if: vars.AWS_ROLE_TO_ASSUME != ''
         run: |
           docker build -t $ECR_REGISTRY/envior-dashboard:${{ github.sha }} -t $ECR_REGISTRY/envior-dashboard:latest -f apps/dashboard/Dockerfile .
+
+      - name: Scan Dashboard image (Trivy)
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.ECR_REGISTRY }}/envior-dashboard:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: Push Dashboard
+        if: vars.AWS_ROLE_TO_ASSUME != ''
+        run: |
           docker push $ECR_REGISTRY/envior-dashboard:${{ github.sha }}
           docker push $ECR_REGISTRY/envior-dashboard:latest
