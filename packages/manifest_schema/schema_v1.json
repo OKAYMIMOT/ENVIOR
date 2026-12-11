@@ -52,7 +52,7 @@
       "required": ["public_ingress", "outbound_policy", "project_isolation"],
       "properties": {
         "public_ingress": { "type": "boolean" },
-        "outbound_policy": { "type": "string", "enum": ["restricted", "egress_proxy", "open"] },
+        "outbound_policy": { "type": "string", "enum": ["deny", "restricted", "egress_proxy", "open"] },
         "project_isolation": { "type": "boolean" }
       }
     },
@@ -65,7 +65,8 @@
         "stack": { "type": "string", "enum": ["python", "node", "static"] },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "health_check_path": { "type": "string", "pattern": "^/" },
-        "preview_ttl_minutes": { "type": "integer", "minimum": 5, "maximum": 1440 }
+        "preview_ttl_minutes": { "type": "integer", "minimum": 5, "maximum": 1440 },
+        "capture_traffic": { "type": "boolean" }
       }
     },
     "testing": {

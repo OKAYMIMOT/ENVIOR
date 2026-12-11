@@ -97,6 +97,7 @@ resource "aws_ecs_task_definition" "control_plane" {
         { name = "ENVIOR_VPC_ID", value = data.aws_vpc.default.id },
         { name = "ENVIOR_SUBNETS", value = join(",", data.aws_subnets.default.ids) },
         { name = "ENVIOR_TASK_SGS", value = aws_security_group.previews.id },
+        { name = "ENVIOR_AIRGAPPED_SGS", value = aws_security_group.previews_airgapped.id },
         { name = "ENVIOR_LISTENER_ARN", value = aws_lb_listener.http.arn },
         { name = "ENVIOR_EXEC_ROLE_ARN", value = aws_iam_role.ecs_task_execution.arn },
         { name = "ENVIOR_PREVIEW_ECR_URL", value = aws_ecr_repository.previews.repository_url },

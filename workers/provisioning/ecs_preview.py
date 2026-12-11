@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from workers.provisioning.builder import ALB_HOST, PreviewInfo, ScaffoldResult, slugify
+from workers.provisioning.traffic_capture import sidecar_container_def
 
 MAX_PREVIEW_TTL_MINUTES = 60
 MAX_RULE_PRIORITY = 50000
@@ -21,6 +22,7 @@ class EcsConfig:
     vpc_id: str = ""
     subnets: list[str] = field(default_factory=list)
     security_groups: list[str] = field(default_factory=list)
+    airgapped_security_groups: list[str] = field(default_factory=list)
     listener_arn: str = ""
     execution_role_arn: str = ""
     ecr_repo_url: str = ""  # e.g. 528965473467.dkr.ecr.us-west-2.amazonaws.com/envior-previews
@@ -40,6 +42,7 @@ class EcsConfig:
             vpc_id=os.environ.get("ENVIOR_VPC_ID", ""),
             subnets=lst("ENVIOR_SUBNETS"),
             security_groups=lst("ENVIOR_TASK_SGS"),
+            airgapped_security_groups=lst("ENVIOR_AIRGAPPED_SGS"),
             listener_arn=os.environ.get("ENVIOR_LISTENER_ARN", ""),
             execution_role_arn=os.environ.get("ENVIOR_EXEC_ROLE_ARN", ""),
             ecr_repo_url=os.environ.get("ENVIOR_PREVIEW_ECR_URL", ""),
@@ -126,6 +129,17 @@ class EcsPreviewBackend:
         started, expires = _preview_times(build)
         image = self._push_image(scaffold, slug) if self.push else f"{self.cfg.ecr_repo_url}:{slug}"
 
+        containers: list[dict[str, Any]] = [
+            {
+                "name": "app",
+                "image": image,
+                "essential": True,
+                "portMappings": [{"containerPort": port}],
+            }
+        ]
+        if build.get("capture_traffic"):
+            containers.append(sidecar_container_def(port, self.cfg.artifacts_bucket, slug))
+
         td = self.ecs.register_task_definition(
             family=name,
             networkMode="awsvpc",
@@ -133,14 +147,7 @@ class EcsPreviewBackend:
             cpu="256",
             memory="512",
             executionRoleArn=self.cfg.execution_role_arn,
-            containerDefinitions=[
-                {
-                    "name": "app",
-                    "image": image,
-                    "essential": True,
-                    "portMappings": [{"containerPort": port}],
-                }
-            ],
+            containerDefinitions=containers,
         )["taskDefinition"]["taskDefinitionArn"]
         tg = self.elb.create_target_group(
             Name=name,
@@ -160,6 +167,12 @@ class EcsPreviewBackend:
                 {"Key": "envior-expires-at", "Value": expires.isoformat()},
             ],
         )
+        outbound = manifest.get("network", {}).get("outbound_policy", "restricted")
+        sgs = (
+            self.cfg.airgapped_security_groups
+            if outbound == "deny" and self.cfg.airgapped_security_groups
+            else self.cfg.security_groups
+        )
         service_kwargs: dict[str, Any] = {
             "cluster": self.cfg.cluster,
             "serviceName": name,
@@ -168,7 +181,7 @@ class EcsPreviewBackend:
             "networkConfiguration": {
                 "awsvpcConfiguration": {
                     "subnets": self.cfg.subnets,
-                    "securityGroups": self.cfg.security_groups,
+                    "securityGroups": sgs,
                     "assignPublicIp": "ENABLED",
                 }
             },
