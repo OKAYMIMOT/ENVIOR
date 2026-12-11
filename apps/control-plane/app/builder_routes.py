@@ -116,3 +116,33 @@ def destroy_build(preview_id: str, _role: CreateRole) -> None:
     if preview is None:
         raise HTTPException(status_code=404, detail="Preview not found.")
     _backend(preview.dry_run).stop(preview)
+
+
+@router.post("/reap")
+def reap_expired_builds(_role: CreateRole) -> dict[str, Any]:
+    """Reap expired in-memory and (when ECS backend enabled) AWS tag-discovered previews."""
+    before = set(_PREVIEWS.keys())
+    _purge_expired()
+    reaped = sorted(before - set(_PREVIEWS.keys()))
+    if os.environ.get("ENVIOR_BUILDER_BACKEND") == "ecs" and not _dry_run():
+        backend = _backend(False)
+        if hasattr(backend, "reap_expired"):
+            reaped.extend(backend.reap_expired())
+    return {"reaped": sorted(set(reaped)), "count": len(set(reaped))}
+
+
+class ScaleIdleRequest(BaseModel):
+    services: list[str] = Field(
+        default_factory=lambda: ["envior-prod-dashboard", "envior-prod-control-plane"]
+    )
+    desired_count: int = 0
+
+
+@router.post("/scale-idle")
+def scale_idle_ecs_services(body: ScaleIdleRequest, _role: CreateRole) -> dict[str, Any]:
+    """Scale idle ECS services to `desired_count` (0 for scale-to-zero)."""
+    if os.environ.get("ENVIOR_BUILDER_BACKEND") != "ecs" or _dry_run():
+        return {"scaled": body.services, "desired_count": body.desired_count, "dry_run": True}
+    backend = _backend(False)
+    scaled = backend.scale_idle_services(body.services, desired_count=body.desired_count)
+    return {"scaled": scaled, "desired_count": body.desired_count, "dry_run": False}
