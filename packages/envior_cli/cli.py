@@ -135,6 +135,22 @@ def build_parser() -> argparse.ArgumentParser:
     jobs_can = jobs_sub.add_parser("cancel", help="Cancel a queued/running job")
     jobs_can.add_argument("job_id")
 
+    repo_p = sub.add_parser("repo", help="Register and analyze repositories")
+    repo_sub = repo_p.add_subparsers(dest="repo_cmd", required=True)
+    repo_sub.add_parser("list", help="List registered repositories")
+    repo_add = repo_sub.add_parser("add", help="Register a repository")
+    repo_add.add_argument("name")
+    repo_add.add_argument("local_path")
+    repo_add.add_argument("--source-url", default="")
+    repo_add.add_argument("--commit-sha", default="HEAD")
+    repo_an = repo_sub.add_parser("analyze", help="Analyze a repository into Software DNA")
+    repo_an.add_argument("repo_id")
+
+    dna_p = sub.add_parser("dna", help="Inspect persisted Software DNA")
+    dna_sub = dna_p.add_subparsers(dest="dna_cmd", required=True)
+    dna_ins = dna_sub.add_parser("inspect", help="Inspect Software DNA for a repository")
+    dna_ins.add_argument("repo_id")
+
     return parser
 
 
@@ -198,6 +214,25 @@ def main(argv: list[str] | None = None) -> int:
             res = api_request("GET", f"/api/v1/jobs/{args.job_id}", config=cfg)
         else:
             res = api_request("POST", f"/api/v1/jobs/{args.job_id}/cancel", config=cfg)
+    elif args.command == "repo":
+        if args.repo_cmd == "list":
+            res = api_request("GET", "/api/v1/repositories", config=cfg)
+        elif args.repo_cmd == "add":
+            res = api_request(
+                "POST",
+                "/api/v1/repositories",
+                {
+                    "name": args.name,
+                    "local_path": args.local_path,
+                    "source_url": args.source_url,
+                    "commit_sha": args.commit_sha,
+                },
+                config=cfg,
+            )
+        else:
+            res = api_request("POST", f"/api/v1/repositories/{args.repo_id}/analyze", config=cfg)
+    elif args.command == "dna":
+        res = api_request("GET", f"/api/v1/software-dna/{args.repo_id}", config=cfg)
     else:
         return 1
 

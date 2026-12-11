@@ -3,20 +3,43 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "control-plane"))
-from app.db import Base, engine  # noqa: E402
+from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 ADMIN = {"X-User-Role": "platform_admin"}
 
 
+def _make_client() -> TestClient:
+    eng = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=eng)
+    testing_session = sessionmaker(bind=eng, autoflush=False, autocommit=False)
+
+    def _override() -> Iterator[Session]:
+        db = testing_session()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _override
+    return TestClient(app)
+
+
 def test_job_create_inspect_list_and_cancel() -> None:
-    Base.metadata.create_all(bind=engine)
-    client = TestClient(app)
+    client = _make_client()
 
     created = client.post(
         "/api/v1/jobs",
