@@ -4,9 +4,14 @@ import {
   destroyBuild,
   listBuilds,
   listCatalogComponents,
+  listRecipes,
+  reapExpiredBuilds,
+  resolveRecipes,
+  runPurpleTeam,
   scanCatalogRepos,
   type BuildPreview,
   type CatalogComponent,
+  type RecipeItem,
 } from "../api/client";
 
 const SAMPLE_BUILD = {
@@ -35,8 +40,11 @@ export function PreviewsView({
   const [health, setHealth] = useState("/index.html");
   const [ttl, setTtl] = useState(30);
   const [live, setLive] = useState(false);
+  const [airgapped, setAirgapped] = useState(false);
+  const [captureTraffic, setCaptureTraffic] = useState(false);
   const [busy, setBusy] = useState(false);
   const [catalog, setCatalog] = useState<CatalogComponent[]>([]);
+  const [recipes, setRecipes] = useState<RecipeItem[]>([]);
   const [catalogQuery, setCatalogQuery] = useState("");
   const [selectedReuse, setSelectedReuse] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
@@ -52,9 +60,43 @@ export function PreviewsView({
   useEffect(() => {
     void refresh();
     void listCatalogComponents().then(setCatalog).catch(() => {});
+    void listRecipes().then(setRecipes).catch(() => {});
     const t = setInterval(() => void refresh(), 5000);
     return () => clearInterval(t);
   }, [refresh]);
+
+  const applyRecipe = async (recipeId: string) => {
+    try {
+      const res = await resolveRecipes([recipeId]);
+      if (!res.ok) {
+        onError(`Recipe conflicts: ${res.conflicts.join("; ")}`);
+        return;
+      }
+      setSelectedReuse((prev) => Array.from(new Set([...prev, ...res.component_ids])));
+      onNotify(`Applied recipe '${recipeId}' (${res.component_ids.length} components matched).`);
+    } catch (e) {
+      onError(String(e));
+    }
+  };
+
+  const reapNow = async () => {
+    try {
+      const res = await reapExpiredBuilds();
+      onNotify(`Reaped ${res.count} expired preview(s).`);
+      await refresh();
+    } catch (e) {
+      onError(String(e));
+    }
+  };
+
+  const runPurple = async (url: string) => {
+    try {
+      const res = await runPurpleTeam(url, true);
+      onNotify(`Purple-Team Replay: ${res.blocked_count}/${res.total_scenarios} scenarios blocked.`);
+    } catch (e) {
+      onError(String(e));
+    }
+  };
 
   const scanWorkspace = async () => {
     setScanning(true);
@@ -84,10 +126,21 @@ export function PreviewsView({
         runtime: { provider: "aws", orchestrator: "ecs", deployment_file: "docker-compose.yml" },
         environment: { type: "sandbox", region: "us-west-2", isolation: "standard" },
         services: [{ name: "app", type: "container" }],
-        network: { public_ingress: false, outbound_policy: "restricted", project_isolation: true },
+        network: {
+          public_ingress: false,
+          outbound_policy: airgapped ? "deny" : "restricted",
+          project_isolation: true,
+        },
         resources: { cpu_limit: 1, memory_limit: 512, storage_limit_gb: 1 },
         lifecycle: { auto_stop: true, backup_enabled: false, retention_days: 1 },
-        build: { ...SAMPLE_BUILD, stack, port, health_check_path: health, preview_ttl_minutes: ttl },
+        build: {
+          ...SAMPLE_BUILD,
+          stack,
+          port,
+          health_check_path: health,
+          preview_ttl_minutes: ttl,
+          capture_traffic: captureTraffic,
+        },
       };
       const p = await createBuild(manifest, live, selectedReuse);
       onNotify(`Preview ${p.preview_id} ${p.dry_run ? "simulated (dry-run)" : "started"}.`);
@@ -141,10 +194,38 @@ export function PreviewsView({
           <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
           Deploy live to AWS ECS (opt-in; max 2 active previews)
         </label>
-        <button disabled={busy} onClick={() => void submit()}>
-          {busy ? "Building…" : "Build preview"}
-        </button>
+        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input type="checkbox" checked={airgapped} onChange={(e) => setAirgapped(e.target.checked)} />
+          Air-gapped isolation (zero outbound internet egress)
+        </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={captureTraffic}
+            onChange={(e) => setCaptureTraffic(e.target.checked)}
+          />
+          Attach Envoy Traffic-Tap sidecar (HAR capture to S3)
+        </label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button disabled={busy} onClick={() => void submit()}>
+            {busy ? "Building…" : "Build preview"}
+          </button>
+          <button onClick={() => void reapNow()}>Reap Expired Now</button>
+        </div>
       </div>
+
+      {recipes.length > 0 && (
+        <div className="card" style={{ display: "grid", gap: 8, maxWidth: 680, marginTop: 16 }}>
+          <strong>1-Click Security &amp; Infra Recipes</strong>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {recipes.map((r) => (
+              <button key={r.id} title={r.description} onClick={() => void applyRecipe(r.id)}>
+                + {r.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card" style={{ display: "grid", gap: 8, maxWidth: 680, marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -216,7 +297,8 @@ export function PreviewsView({
               </td>
               <td>{p.dry_run ? "dry-run" : "live"}</td>
               <td>{minutesLeft(p.expires_at)} min</td>
-              <td>
+              <td style={{ display: "flex", gap: 6 }}>
+                <button onClick={() => void runPurple(p.url)}>Purple-Team</button>
                 <button onClick={() => void remove(p.preview_id)}>Destroy</button>
               </td>
             </tr>

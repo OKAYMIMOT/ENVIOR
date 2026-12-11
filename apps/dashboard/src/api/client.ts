@@ -259,3 +259,36 @@ export const createBuild = (
 
 export const destroyBuild = (previewId: string) =>
   req<void>(`/api/v1/builds/${previewId}`, { method: "DELETE", headers: ADMIN_HEADERS });
+
+export interface RecipeItem {
+  id: string;
+  name: string;
+  description: string;
+  required_categories: string[];
+  ports: number[];
+  env_vars: string[];
+}
+
+export const listRecipes = () => req<RecipeItem[]>("/api/v1/catalog/recipes", { headers: ADMIN_HEADERS });
+
+export const resolveRecipes = (recipeIds: string[]) =>
+  req<{ recipes: string[]; component_ids: string[]; conflicts: string[]; ok: boolean }>(
+    "/api/v1/catalog/recipes/resolve",
+    { method: "POST", headers: ADMIN_HEADERS, body: JSON.stringify(recipeIds) }
+  );
+
+export const reapExpiredBuilds = () =>
+  req<{ reaped: string[]; count: number }>("/api/v1/builds/reap", {
+    method: "POST",
+    headers: ADMIN_HEADERS,
+  });
+
+export const runPurpleTeam = (targetUrl: string, dryRun = true) =>
+  req<{ target_url: string; total_scenarios: number; blocked_count: number; all_blocked: boolean }>(
+    "/api/v1/simulations/purple-team",
+    {
+      method: "POST",
+      headers: ADMIN_HEADERS,
+      body: JSON.stringify({ target_url: targetUrl, dry_run: dryRun }),
+    }
+  );
