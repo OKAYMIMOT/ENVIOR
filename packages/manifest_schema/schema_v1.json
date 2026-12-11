@@ -52,7 +52,7 @@
       "required": ["public_ingress", "outbound_policy", "project_isolation"],
       "properties": {
         "public_ingress": { "type": "boolean" },
-        "outbound_policy": { "type": "string", "enum": ["restricted", "egress_proxy", "open"] },
+        "outbound_policy": { "type": "string", "enum": ["deny", "restricted", "egress_proxy", "open"] },
         "project_isolation": { "type": "boolean" }
       }
     },
