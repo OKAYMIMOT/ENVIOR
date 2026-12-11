@@ -158,6 +158,11 @@ def build_parser() -> argparse.ArgumentParser:
     cap_i = cap_sub.add_parser("inspect", help="Inspect a capability contract")
     cap_i.add_argument("cap_id")
 
+    mem_p = sub.add_parser("memory", help="Search engineering memory")
+    mem_sub = mem_p.add_subparsers(dest="mem_cmd", required=True)
+    mem_s = mem_sub.add_parser("search", help="Search memory records")
+    mem_s.add_argument("--q", default="")
+
     return parser
 
 
@@ -245,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
             res = api_request("GET", f"/api/v1/capabilities?q={args.q}", config=cfg)
         else:
             res = api_request("GET", f"/api/v1/capabilities/{args.cap_id}", config=cfg)
+    elif args.command == "memory":
+        res = api_request("GET", f"/api/v1/engineering-memory?q={args.q}", config=cfg)
     else:
         return 1
 
