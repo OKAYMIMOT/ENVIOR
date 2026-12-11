@@ -76,3 +76,13 @@
 * **Blueprint Dissector (`workers/provisioning/catalog.py`):** Scans local repos (and registers GitHub / NotebookLM references) into reusable `feature`, `foundation`, `skill`, `plugin`, `extension`, `workflow`, and `template` components, ranks recommendations against a query or project manifest, and incorporates selected components into new scaffolds (`reused/<project>/<component>/` + `REUSED_COMPONENTS.md`).
 * **Control Plane Catalog API (`apps/control-plane/app/catalog_routes.py`):** Added `GET /api/v1/catalog/components`, `POST /api/v1/catalog/scan`, `POST /api/v1/catalog/register`, and `POST /api/v1/catalog/recommend`, and wired `reuse_components` into `POST /api/v1/builds`.
 * **Verification:** `40 passed` in `pytest` (including `test_catalog.py`), `ruff check` + `ruff format --check` + `mypy packages` all green.
+
+## 2026-12-10 (Ultra-Lean FDE Security Lab — PRs #21–#25 merged to `main`)
+
+* **AWS & ECR CD Fixed:** Added GitHub immutable OIDC `sub` claim (`repo:OKAYMIMOT@330191932/envior@1486517959:*`), `apps/control-plane/Dockerfile`, and `apps/dashboard/Dockerfile`; `CD - Build & Push to ECR` green; stored GitHub PAT in `envior/prod/github-preview-pat`; provisioned `aws_security_group.previews_airgapped` (`sg-07b3cd50514f87263`).
+* **PR #21 (Scheduled Reaper & Scale-to-Zero):** `scripts/reap_previews.py`, `.github/workflows/reap-previews.yml` (5-min cron), `POST /api/v1/builds/reap`, `POST /api/v1/builds/scale-idle`, and S3 forensic snapshots before reap.
+* **PR #22 (Pre-Baked Base Images & ECR Layer Cache):** `infrastructure/docker/base-{python,node}.Dockerfile`, `.github/workflows/build-base-images.yml`, BuildKit ECR layer caching in `build-preview.yml`, SHA-256 content-addressed ECR build cache (`ci_builder.py`), `FARGATE_SPOT`, and `lean_ops.py` (`changed_files`, `compress_ai_context`).
+* **PR #23 (FDE Security Lab API Routes):** `apps/control-plane/app/fde_routes.py` exposing `POST /api/v1/security/gate` (`SecurityGate` + SARIF + CycloneDX SBOM + `diff_cves`), `POST /api/v1/reports/bundle` (`SHA256SUMS.txt` zip), `POST /api/v1/shadow-twin/import`, and `POST /api/v1/simulations/purple-team`.
+* **PR #24 (Air-Gapped SG & Traffic-Tap Sidecar):** Wired `ENVIOR_AIRGAPPED_SGS` (`outbound_policy: "deny"`) and Envoy HAR `traffic-tap` sidecar (`capture_traffic: true`) into `ecs_preview.py`, `schema_v1.json`, and `infrastructure/aws/ecs/main.tf`.
+* **PR #25 (Dashboard FDE & Recipes UI):** Added 1-Click Security & Infra Recipes (`recipes.py`), Air-Gap/Traffic-Tap checkboxes, Reap Expired Now, and per-preview Purple-Team Replay button to `PreviewsView.tsx`.
+* **Verification:** `57 passed` in `pytest`, `ruff check`, `mypy packages`, and Dashboard `tsc && vite build` all green on `main` (`3faf16d`).
