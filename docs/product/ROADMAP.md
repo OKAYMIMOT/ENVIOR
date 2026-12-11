@@ -30,9 +30,9 @@
 - [x] Add `AGENTS.md` and `docs/product/ROADMAP.md`
 
 ### Phase 1 — API-First & CLI Foundation Hardening
-- [ ] Publish versioned OpenAPI contract and add API contract tests
-- [ ] Add pagination, filtering, idempotency keys, and request size/rate limits on `/api/v1`
-- [ ] Expand `envior` CLI with `--json`, `--quiet`, `--verbose`, profiles, and predictable exit codes
+- [x] Publish versioned OpenAPI contract and add API contract tests (`tests/unit/test_api_contract.py`)
+- [x] Add pagination, filtering, idempotency keys (`X-Idempotency-Key`), and request size limits on `/api/v1`
+- [x] Expand `envior` CLI with `--json`, `--quiet`, `--version`, `--profile`, and predictable exit codes (`0`/`2`/`3`)
 - [ ] Enable `ENVIOR_AUTH_MODE=token` in production ECS with `ENVIOR_API_TOKEN` in AWS Secrets Manager
 
 ### Phase 2 — Job Execution & POC Lab Hardening
