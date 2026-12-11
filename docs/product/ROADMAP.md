@@ -36,10 +36,10 @@
 - [ ] Enable `ENVIOR_AUTH_MODE=token` in production ECS with `ENVIOR_API_TOKEN` in AWS Secrets Manager
 
 ### Phase 2 — Job Execution & POC Lab Hardening
-- [ ] Persist async job lifecycle (`QUEUED` → `RUNNING` → `SUCCEEDED`/`FAILED`/`CANCELLED`) in PostgreSQL + SQS worker
-- [ ] Add `GET /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/cancel`, log streaming, and artifact references
-- [ ] Enforce isolated workspace execution quotas (CPU, memory, disk, timeout, egress deny by default)
-- [ ] Record full reproducibility metadata (commit SHA, image digest, lockfiles, timestamps, artifact hashes)
+- [x] Persist async job lifecycle (`QUEUED` → `RUNNING` → `SUCCEEDED`/`FAILED`/`CANCELLED`) in SQLAlchemy (`apps/control-plane/app/jobs_routes.py`)
+- [x] Add `GET /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/cancel`, logs, artifact refs, and `envior jobs list|status|cancel`
+- [x] Record reproducibility metadata (`commit_sha`, `image_digest`, timestamps, artifact refs)
+- [ ] Enforce isolated workspace execution quotas in SQS worker runtime
 
 ### Phase 3 — Repository Ingestion & Software DNA *(First Vertical Slice)*
 - [ ] `POST /api/v1/repositories` — register repository with immutable commit SHA and source provenance

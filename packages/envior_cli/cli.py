@@ -127,6 +127,14 @@ def build_parser() -> argparse.ArgumentParser:
     twin_p.add_argument("project_name")
     twin_p.add_argument("compose_file")
 
+    jobs_p = sub.add_parser("jobs", help="Inspect and manage async jobs")
+    jobs_sub = jobs_p.add_subparsers(dest="jobs_cmd", required=True)
+    jobs_sub.add_parser("list", help="List jobs")
+    jobs_st = jobs_sub.add_parser("status", help="Get job status and logs")
+    jobs_st.add_argument("job_id")
+    jobs_can = jobs_sub.add_parser("cancel", help="Cancel a queued/running job")
+    jobs_can.add_argument("job_id")
+
     return parser
 
 
@@ -183,6 +191,13 @@ def main(argv: list[str] | None = None) -> int:
             {"project_name": args.project_name, "compose_yaml": compose_yaml},
             config=cfg,
         )
+    elif args.command == "jobs":
+        if args.jobs_cmd == "list":
+            res = api_request("GET", "/api/v1/jobs", config=cfg)
+        elif args.jobs_cmd == "status":
+            res = api_request("GET", f"/api/v1/jobs/{args.job_id}", config=cfg)
+        else:
+            res = api_request("POST", f"/api/v1/jobs/{args.job_id}/cancel", config=cfg)
     else:
         return 1
 

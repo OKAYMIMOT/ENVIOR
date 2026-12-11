@@ -13,6 +13,7 @@ from app.builder_routes import router as builder_router
 from app.catalog_routes import router as catalog_router
 from app.db import Base, engine, get_db
 from app.fde_routes import router as fde_router
+from app.jobs_routes import router as jobs_router
 from app.lab_routes import router as lab_router
 from app.models import AuditEvent, Environment, Project, ProjectTemplate
 from app.schemas import (
@@ -197,6 +198,7 @@ app.include_router(lab_router)
 app.include_router(builder_router)
 app.include_router(catalog_router)
 app.include_router(fde_router)
+app.include_router(jobs_router)
 _CORS_ORIGINS = [
     o.strip()
     for o in os.environ.get(
