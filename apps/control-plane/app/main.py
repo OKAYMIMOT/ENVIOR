@@ -10,6 +10,7 @@ from typing import Annotated
 
 from app.auth import require_permission
 from app.builder_routes import router as builder_router
+from app.capability_routes import router as capability_router
 from app.catalog_routes import router as catalog_router
 from app.db import Base, engine, get_db
 from app.fde_routes import router as fde_router
@@ -197,6 +198,7 @@ app.router.lifespan_context = _lifespan
 
 app.include_router(lab_router)
 app.include_router(builder_router)
+app.include_router(capability_router)
 app.include_router(catalog_router)
 app.include_router(fde_router)
 app.include_router(intelligence_router)

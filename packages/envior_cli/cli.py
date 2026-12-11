@@ -151,6 +151,13 @@ def build_parser() -> argparse.ArgumentParser:
     dna_ins = dna_sub.add_parser("inspect", help="Inspect Software DNA for a repository")
     dna_ins.add_argument("repo_id")
 
+    cap_p = sub.add_parser("capability", help="Search and inspect catalog capabilities")
+    cap_sub = cap_p.add_subparsers(dest="cap_cmd", required=True)
+    cap_s = cap_sub.add_parser("search", help="Search capabilities")
+    cap_s.add_argument("--q", default="")
+    cap_i = cap_sub.add_parser("inspect", help="Inspect a capability contract")
+    cap_i.add_argument("cap_id")
+
     return parser
 
 
@@ -233,6 +240,11 @@ def main(argv: list[str] | None = None) -> int:
             res = api_request("POST", f"/api/v1/repositories/{args.repo_id}/analyze", config=cfg)
     elif args.command == "dna":
         res = api_request("GET", f"/api/v1/software-dna/{args.repo_id}", config=cfg)
+    elif args.command == "capability":
+        if args.cap_cmd == "search":
+            res = api_request("GET", f"/api/v1/capabilities?q={args.q}", config=cfg)
+        else:
+            res = api_request("GET", f"/api/v1/capabilities/{args.cap_id}", config=cfg)
     else:
         return 1
 
