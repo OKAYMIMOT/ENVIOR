@@ -21,6 +21,7 @@ from workers.intelligence.capability_catalog import (
     VALID_MATURITY,
     compute_scorecard,
 )
+from workers.intelligence.compatibility import evaluate_compatibility
 
 router = APIRouter(prefix="/api/v1/capabilities", tags=["capabilities"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -202,3 +203,14 @@ def quarantine_capability(
     db.commit()
     db.refresh(cap)
     return _serialize_cap(cap)
+
+
+class CompatibilityRequest(BaseModel):
+    target_stack: dict[str, str]
+    capability: dict[str, Any]
+
+
+@router.post("/compatibility/evaluate")
+def evaluate_capability_compatibility(body: CompatibilityRequest) -> dict[str, Any]:
+    """Evaluate compatibility between a target stack and a candidate capability."""
+    return evaluate_compatibility(target_stack=body.target_stack, capability=body.capability)
