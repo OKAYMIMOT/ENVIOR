@@ -11,8 +11,21 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+CLI_VERSION = "0.1.0"
 DEFAULT_API_URL = "https://enviorlab.app"
-CONFIG_PATH = Path.home() / ".envior" / "config.json"
+CONFIG_DIR = Path.home() / ".envior"
+CONFIG_PATH = CONFIG_DIR / "config.json"
+
+EXIT_OK = 0
+EXIT_HTTP_ERROR = 2
+EXIT_CONN_ERROR = 3
+
+
+def profile_config_path(profile: str | None = None) -> Path:
+    """Return config file path for the default or named profile."""
+    if not profile or profile == "default":
+        return CONFIG_PATH
+    return CONFIG_DIR / "profiles" / f"{profile}.json"
 
 
 def load_config(config_path: Path = CONFIG_PATH) -> dict[str, str]:
@@ -62,13 +75,19 @@ def api_request(
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
-        raise SystemExit(f"HTTP {exc.code} from {method} {url}: {detail}") from exc
+        print(f"HTTP {exc.code} from {method} {url}: {detail}", file=sys.stderr)
+        raise SystemExit(EXIT_HTTP_ERROR) from exc
     except urllib.error.URLError as exc:
-        raise SystemExit(f"Connection error for {url}: {exc.reason}") from exc
+        print(f"Connection error for {url}: {exc.reason}", file=sys.stderr)
+        raise SystemExit(EXIT_CONN_ERROR) from exc
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="envior", description="Envior Control Plane CLI")
+    parser.add_argument("--version", action="version", version=f"envior {CLI_VERSION}")
+    parser.add_argument("--profile", default="default", help="Configuration profile name")
+    parser.add_argument("--quiet", action="store_true", help="Suppress stdout output")
+    parser.add_argument("--json", action="store_true", help="Emit compact JSON output")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("health", help="Check live Control Plane /health endpoint")
@@ -113,52 +132,63 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    cfg_path = profile_config_path(args.profile)
     if args.command == "auth" and args.auth_cmd == "configure":
-        path = save_config(args.url, args.token, args.role)
-        print(json.dumps({"saved": str(path), "url": args.url.rstrip("/")}, indent=2))
-        return 0
+        path = save_config(args.url, args.token, args.role, config_path=cfg_path)
+        if not args.quiet:
+            print(json.dumps({"saved": str(path), "url": args.url.rstrip("/")}, indent=2))
+        return EXIT_OK
 
+    cfg = load_config(config_path=cfg_path)
     if args.command == "health":
-        res = api_request("GET", "/health")
+        res = api_request("GET", "/health", config=cfg)
     elif args.command == "projects":
         if args.proj_cmd == "list":
-            res = api_request("GET", "/api/v1/projects")
+            res = api_request("GET", "/api/v1/projects", config=cfg)
         else:
             res = api_request(
                 "POST",
                 "/api/v1/projects",
                 {"slug": args.slug, "name": args.name, "owner_team": args.team},
+                config=cfg,
             )
     elif args.command == "envs":
         if args.env_cmd == "list":
-            res = api_request("GET", "/api/v1/environments")
+            res = api_request("GET", "/api/v1/environments", config=cfg)
         elif args.env_cmd == "create":
             res = api_request(
                 "POST",
                 "/api/v1/environments",
                 {"project_id": args.project_id, "name": args.name},
+                config=cfg,
             )
         else:
-            res = api_request("POST", f"/api/v1/environments/{args.environment_id}/provision-all")
+            res = api_request(
+                "POST", f"/api/v1/environments/{args.environment_id}/provision-all", config=cfg
+            )
     elif args.command == "gate":
         payload: dict[str, Any] = {"repo_path": args.repo_path}
         if args.target_url:
             payload["target_url"] = args.target_url
-        res = api_request("POST", "/api/v1/security/gate", payload)
+        res = api_request("POST", "/api/v1/security/gate", payload, config=cfg)
     elif args.command == "bundle":
-        res = api_request("POST", "/api/v1/reports/bundle", {"project_slug": args.project_slug})
+        res = api_request(
+            "POST", "/api/v1/reports/bundle", {"project_slug": args.project_slug}, config=cfg
+        )
     elif args.command == "shadow-twin":
         compose_yaml = Path(args.compose_file).read_text(encoding="utf-8")
         res = api_request(
             "POST",
             "/api/v1/shadow-twin/import",
             {"project_name": args.project_name, "compose_yaml": compose_yaml},
+            config=cfg,
         )
     else:
         return 1
 
-    print(json.dumps(res, indent=2))
-    return 0
+    if not args.quiet:
+        print(json.dumps(res) if args.json else json.dumps(res, indent=2))
+    return EXIT_OK
 
 
 if __name__ == "__main__":

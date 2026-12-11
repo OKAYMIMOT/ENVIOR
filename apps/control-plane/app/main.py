@@ -27,7 +27,17 @@ from app.schemas import (
     TemplateCreate,
     TemplateRead,
 )
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -203,10 +213,17 @@ app.add_middleware(
 )
 
 
+_MAX_REQUEST_BYTES = 5 * 1024 * 1024
+_IDEMPOTENCY_PROJECTS: dict[str, str] = {}
+
+
 @app.middleware("http")
 async def _security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > _MAX_REQUEST_BYTES:
+        return Response(status_code=413, content="Request body too large.")
     response = await call_next(request)
     response.headers.setdefault(
         "Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload"
@@ -225,8 +242,17 @@ def health() -> dict[str, str]:
 
 
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
-def create_project(payload: ProjectCreate, db: DbSession, _role: ProjectCreateRole) -> Project:
-    """Register a new project."""
+def create_project(
+    payload: ProjectCreate,
+    db: DbSession,
+    _role: ProjectCreateRole,
+    x_idempotency_key: str | None = Header(default=None),
+) -> Project:
+    """Register a new project (supports X-Idempotency-Key)."""
+    if x_idempotency_key and x_idempotency_key in _IDEMPOTENCY_PROJECTS:
+        cached = db.get(Project, _IDEMPOTENCY_PROJECTS[x_idempotency_key])
+        if cached is not None:
+            return cached
     existing = db.scalar(select(Project).where(Project.slug == payload.slug))
     if existing is not None:
         raise HTTPException(status_code=409, detail="Project slug already exists.")
@@ -243,13 +269,23 @@ def create_project(payload: ProjectCreate, db: DbSession, _role: ProjectCreateRo
     )
     db.commit()
     db.refresh(project)
+    if x_idempotency_key:
+        _IDEMPOTENCY_PROJECTS[x_idempotency_key] = project.id
     return project
 
 
 @app.get("/api/v1/projects", response_model=list[ProjectRead])
-def list_projects(db: DbSession) -> list[Project]:
-    """List registered projects."""
-    return list(db.scalars(select(Project).order_by(Project.created_at.desc())))
+def list_projects(
+    db: DbSession,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    owner_team: str | None = Query(default=None),
+) -> list[Project]:
+    """List registered projects with pagination and optional team filter."""
+    stmt = select(Project).order_by(Project.created_at.desc())
+    if owner_team:
+        stmt = stmt.where(Project.owner_team == owner_team)
+    return list(db.scalars(stmt.offset(offset).limit(limit)))
 
 
 @app.get("/api/v1/projects/{project_id}", response_model=ProjectRead)
@@ -290,9 +326,20 @@ def create_environment(
 
 
 @app.get("/api/v1/environments", response_model=list[EnvironmentRead])
-def list_environments(db: DbSession) -> list[Environment]:
-    """List environments."""
-    return list(db.scalars(select(Environment).order_by(Environment.created_at.desc())))
+def list_environments(
+    db: DbSession,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    project_id: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+) -> list[Environment]:
+    """List environments with pagination and optional filters."""
+    stmt = select(Environment).order_by(Environment.created_at.desc())
+    if project_id:
+        stmt = stmt.where(Environment.project_id == project_id)
+    if state:
+        stmt = stmt.where(Environment.state == state)
+    return list(db.scalars(stmt.offset(offset).limit(limit)))
 
 
 @app.get("/api/v1/environments/{environment_id}", response_model=EnvironmentRead)
