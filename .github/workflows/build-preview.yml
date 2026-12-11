@@ -28,6 +28,9 @@ jobs:
       ECR_REGISTRY: 528965473467.dkr.ecr.us-west-2.amazonaws.com
       ECR_REPO: envior-previews
     steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -51,5 +54,9 @@ jobs:
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
           FULL_IMAGE="${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
-          docker build -t "${FULL_IMAGE}" /tmp/preview-build
-          docker push "${FULL_IMAGE}"
+          CACHE_REF="${ECR_REGISTRY}/${ECR_REPO}:buildcache"
+          docker buildx build --push \
+            -t "${FULL_IMAGE}" \
+            --cache-from "type=registry,ref=${CACHE_REF}" \
+            --cache-to "type=registry,ref=${CACHE_REF},mode=max" \
+            /tmp/preview-build
