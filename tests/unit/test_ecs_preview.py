@@ -197,3 +197,28 @@ def test_fargate_spot_and_forensic_snapshot_before_reap() -> None:
         "update_service",
         {"cluster": "envior-prod", "service": "envior-prod-dashboard", "desiredCount": 0},
     )
+
+
+def test_airgapped_sg_and_traffic_tap_sidecar(tmp_path: Path) -> None:
+    ecs, elb = FakeEcs(), FakeElb()
+    cfg = EcsConfig(
+        vpc_id="vpc-1",
+        subnets=["s-1"],
+        security_groups=["sg-standard"],
+        airgapped_security_groups=["sg-airgap"],
+        listener_arn="arn:listener",
+        execution_role_arn="arn:role",
+        ecr_repo_url="123.dkr.ecr.us-west-2.amazonaws.com/envior-previews",
+    )
+    backend = EcsPreviewBackend(cfg, ecs, elb, push=False)
+    m = _manifest()
+    m["network"]["outbound_policy"] = "deny"
+    m["build"]["capture_traffic"] = True
+    backend.start(m, scaffold_project(m, tmp_path))
+
+    td_call = next(kw for n, kw in ecs.calls if n == "register_task_definition")
+    assert [c["name"] for c in td_call["containerDefinitions"]] == ["app", "traffic-tap"]
+    svc_call = next(kw for n, kw in ecs.calls if n == "create_service")
+    assert svc_call["networkConfiguration"]["awsvpcConfiguration"]["securityGroups"] == [
+        "sg-airgap"
+    ]
