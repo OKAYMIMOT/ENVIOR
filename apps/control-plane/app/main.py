@@ -281,6 +281,19 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/v1/telemetry/dashboard", tags=["telemetry"])
+def get_dashboard_telemetry() -> dict[str, object]:
+    """Return truthful 10-section developer dashboard telemetry."""
+    from workers.reporting.telemetry_dashboard import build_dashboard_telemetry
+
+    return build_dashboard_telemetry(
+        settings={
+            "auth_mode": os.getenv("ENVIOR_AUTH_MODE", "dev"),
+            "sandbox_require_container": os.getenv("ENVIOR_SANDBOX_REQUIRE_CONTAINER", "0") == "1",
+        }
+    )
+
+
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(
     payload: ProjectCreate,

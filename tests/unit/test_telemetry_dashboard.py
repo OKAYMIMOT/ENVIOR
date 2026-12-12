@@ -2,7 +2,23 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
 from workers.reporting.telemetry_dashboard import DASHBOARD_SECTIONS, build_dashboard_telemetry
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "control-plane"))
+from app.main import app  # noqa: E402
+
+
+def test_dashboard_telemetry_api_endpoint() -> None:
+    resp = TestClient(app).get("/api/v1/telemetry/dashboard")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["fabricated_data"] is False
+    assert set(body["sections"].keys()) == set(DASHBOARD_SECTIONS)
 
 
 def test_dashboard_telemetry_has_all_10_sections_and_never_fabricates() -> None:

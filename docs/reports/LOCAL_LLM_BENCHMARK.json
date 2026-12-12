@@ -1,0 +1,8 @@
+{
+  "timestamp": "2026-12-12T18:36:12.956598+00:00",
+  "hardware": "Ryzen AI 7 445 / Radeon 840M / 32 GB RAM",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "ollama_reachable": false,
+  "reason": "<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>",
+  "benchmarks": []
+}
