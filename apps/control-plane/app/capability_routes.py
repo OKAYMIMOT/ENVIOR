@@ -210,6 +210,80 @@ class CompatibilityRequest(BaseModel):
     capability: dict[str, Any]
 
 
+class PromoteRequest(BaseModel):
+    target_maturity: str
+    tests_passed: bool = False
+    evidence_refs: list[str] = Field(default_factory=list)
+
+
+class SupersedeRequest(BaseModel):
+    replacement_id: str = Field(min_length=1, max_length=64)
+    reason: str = Field(default="Superseded by newer version", max_length=500)
+
+
+@router.post("/{cap_id}/promote")
+def promote_capability(
+    cap_id: str, body: PromoteRequest, db: DbSession, _role: CreateRole
+) -> dict[str, Any]:
+    """Promote a capability maturity level only when required evidence is supplied."""
+    if body.target_maturity not in VALID_MATURITY:
+        raise HTTPException(status_code=422, detail=f"Invalid maturity: {body.target_maturity}")
+    cap = db.get(CapabilityRecord, cap_id)
+    if cap is None:
+        raise HTTPException(status_code=404, detail="Capability not found.")
+    if body.target_maturity in {"L3", "L4", "L5"} and (
+        not body.tests_passed or not body.evidence_refs
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Promoting to L3+ requires tests_passed=True and at least one evidence_ref.",
+        )
+    contract = json.loads(cap.contract_json or "{}")
+    refs = list(contract.get("evidence_refs", []))
+    refs.extend(body.evidence_refs)
+    contract["evidence_refs"] = list(dict.fromkeys(refs))
+    cap.maturity = body.target_maturity
+    cap.tests_passed = cap.tests_passed or body.tests_passed
+    cap.contract_json = json.dumps(contract)
+    db.add(
+        AuditEvent(
+            actor="system",
+            action=f"capability.promoted.{body.target_maturity}",
+            resource_type="capability",
+            resource_id=cap.id,
+        )
+    )
+    db.commit()
+    db.refresh(cap)
+    return _serialize_cap(cap)
+
+
+@router.post("/{cap_id}/supersede")
+def supersede_capability(
+    cap_id: str, body: SupersedeRequest, db: DbSession, _role: CreateRole
+) -> dict[str, Any]:
+    """Mark a capability as superseded by a newer ID without erasing historical evidence."""
+    cap = db.get(CapabilityRecord, cap_id)
+    if cap is None:
+        raise HTTPException(status_code=404, detail="Capability not found.")
+    contract = json.loads(cap.contract_json or "{}")
+    contract["superseded_by"] = body.replacement_id
+    cap.contract_json = json.dumps(contract)
+    cap.quarantined = True
+    cap.quarantine_reason = f"Superseded by {body.replacement_id}: {body.reason}"
+    db.add(
+        AuditEvent(
+            actor="system",
+            action="capability.superseded",
+            resource_type="capability",
+            resource_id=cap.id,
+        )
+    )
+    db.commit()
+    db.refresh(cap)
+    return _serialize_cap(cap)
+
+
 @router.post("/compatibility/evaluate")
 def evaluate_capability_compatibility(body: CompatibilityRequest) -> dict[str, Any]:
     """Evaluate compatibility between a target stack and a candidate capability."""

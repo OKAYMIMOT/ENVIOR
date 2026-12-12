@@ -131,6 +131,39 @@ def assemble_workspace(
         encoding="utf-8",
     )
 
+    selected_caps = manifest.get("selected_capabilities", [])
+    sbom = {
+        "bomFormat": "CycloneDX",
+        "specVersion": "1.5",
+        "version": 1,
+        "metadata": {"component": {"name": project_name, "type": "application"}},
+        "components": [
+            {
+                "type": "library",
+                "name": str(c.get("capability_name", "unnamed")),
+                "version": str(c.get("source_commit", "unpinned")),
+                "licenses": [{"license": {"id": str(c.get("license", "unknown"))}}],
+            }
+            for c in selected_caps
+        ],
+    }
+    (workspace_dir / "sbom.cdx.json").write_text(
+        json.dumps(sbom, indent=2) + "\n", encoding="utf-8"
+    )
+
+    prov_lines = [
+        f"# Provenance & License Attribution — {project_name}",
+        "",
+        "| Capability | Source Commit | License | Reuse Mode |",
+        "| :--- | :--- | :--- | :--- |",
+    ]
+    for c in selected_caps:
+        prov_lines.append(
+            f"| `{c.get('capability_name', '')}` | `{c.get('source_commit', '')}` "
+            f"| `{c.get('license', 'unknown')}` | `{c.get('reuse_mode', '')}` |"
+        )
+    (workspace_dir / "PROVENANCE.md").write_text("\n".join(prov_lines) + "\n", encoding="utf-8")
+
     return {
         "project_name": project_name,
         "workspace_path": str(workspace_dir),
@@ -138,6 +171,8 @@ def assemble_workspace(
         "generated_adapters": generated_adapters,
         "entities": spec["entities"],
         "manifest_path": str(workspace_dir / "composition.manifest.json"),
+        "sbom_path": str(workspace_dir / "sbom.cdx.json"),
+        "provenance_path": str(workspace_dir / "PROVENANCE.md"),
     }
 
 
