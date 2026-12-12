@@ -111,9 +111,7 @@ class EcsPreviewBackend:
                 return candidate
         raise RuntimeError("No available ALB listener rule priorities.")
 
-    def _create_rule_with_retry(
-        self, slug: str, target_group_arn: str, expires: datetime
-    ) -> int:
+    def _create_rule_with_retry(self, slug: str, target_group_arn: str, expires: datetime) -> int:
         """Create (or safely replace) a preview ALB rule with collision detection and retry."""
         path_pattern = f"/preview/{slug}/*"
         existing = self.elb.describe_rules(ListenerArn=self.cfg.listener_arn).get("Rules", [])

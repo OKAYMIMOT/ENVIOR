@@ -111,9 +111,7 @@ def list_repositories(
 
 
 @router.post("/repositories/{repo_id}/analyze")
-def analyze_registered_repository(
-    repo_id: str, db: DbSession, _role: CreateRole
-) -> dict[str, Any]:
+def analyze_registered_repository(repo_id: str, db: DbSession, _role: CreateRole) -> dict[str, Any]:
     """Analyze a registered repository and persist evidence-linked Software DNA (cached by SHA)."""
     repo = db.get(RepositoryRecord, repo_id)
     if repo is None:

@@ -19,7 +19,7 @@ def test_secret_redaction_and_gateway_caching() -> None:
 
     calls: list[str] = []
     gw = ModelGateway(
-        local_provider=lambda p: (calls.append(p) or f"local:{p}"),
+        local_provider=lambda p: calls.append(p) or f"local:{p}",
         remote_provider=lambda p: f"remote:{p}",
         max_prompt_chars=500,
     )
@@ -42,7 +42,7 @@ def test_secret_redaction_and_gateway_caching() -> None:
 def test_mcp_adapter_allowlist_and_delegation() -> None:
     recorded: list[tuple[str, str, Any]] = []
     adapter = EnviorMcpAdapter(
-        requester=lambda m, p, b=None: (recorded.append((m, p, b)) or {"ok": True})
+        requester=lambda m, p, b=None: recorded.append((m, p, b)) or {"ok": True}
     )
 
     assert adapter.call_tool("health") == {"ok": True}
