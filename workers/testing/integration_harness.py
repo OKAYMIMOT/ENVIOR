@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,9 +16,12 @@ def run_integration_harness(workspace_dir: Path, *, timeout_seconds: int = 60) -
     if not workspace_dir.is_dir():
         raise ValueError(f"Workspace directory not found: {workspace_dir}")
 
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(workspace_dir)
     proc = subprocess.run(
         [sys.executable, "-m", "pytest", "-q"],
         cwd=str(workspace_dir),
+        env=env,
         capture_output=True,
         text=True,
         timeout=timeout_seconds,
