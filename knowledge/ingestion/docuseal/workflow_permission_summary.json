@@ -1,0 +1,32 @@
+{
+  "snapshot_id": "snap_68b233ee8c306b89b962420e",
+  "commit_sha": "dbed3757ea32785f2e3f7e7dc8d2e49294dfe7b2",
+  "state_transition_count": 4,
+  "sample_state_transitions": [
+    {
+      "target_state": "none",
+      "confidence": "observed",
+      "evidence": "app/javascript/elements/scroll_fade.js:23"
+    },
+    {
+      "target_state": "right",
+      "confidence": "observed",
+      "evidence": "app/javascript/elements/scroll_fade.js:27"
+    },
+    {
+      "target_state": "left",
+      "confidence": "observed",
+      "evidence": "app/javascript/elements/scroll_fade.js:29"
+    },
+    {
+      "target_state": "both",
+      "confidence": "observed",
+      "evidence": "app/javascript/elements/scroll_fade.js:31"
+    }
+  ],
+  "event_job_count": 0,
+  "sample_events_and_jobs": [],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 0
+}

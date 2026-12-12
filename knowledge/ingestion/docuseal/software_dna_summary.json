@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_332bb9d3229441ca40773031",
+  "commit_sha": "dbed3757ea32785f2e3f7e7dc8d2e49294dfe7b2",
+  "module_count": 91,
+  "dependency_edge_count": 137,
+  "entrypoint_count": 0,
+  "entrypoints": [],
+  "route_count": 0,
+  "model_count": 45,
+  "migration_count": 0,
+  "config_requirement_count": 1,
+  "build_deployment": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/docker.yml",
+    "Dockerfile",
+    "docker-compose.yml",
+    "package.json"
+  ],
+  "coverage": {
+    "full": 0,
+    "partial": 91,
+    "unsupported": 1061,
+    "parse_error": 0
+  }
+}
