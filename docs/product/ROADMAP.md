@@ -34,8 +34,16 @@ Envior is evolving into a **security-first, evidence-backed Software Intelligenc
 | **PR I** | [#77](https://github.com/OKAYMIMOT/envior/pull/77) | Workflow and permission analysis (state transitions, events/jobs, API contracts, auth boundaries, roles/permissions, observed vs inferred ownership rules) | Completed & Merged |
 | **PR J** | [#78](https://github.com/OKAYMIMOT/envior/pull/78) | Test and runtime intelligence (framework/build/runtime discovery, isolated sandbox test execution, discovered vs executed distinction, execution-backed maturity) | Completed & Merged |
 
+### Phase 2 — Capability Extraction and Catalog *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR K** | [#80](https://github.com/OKAYMIMOT/envior/pull/80) | Consolidate canonical persistent capability catalog (`CATALOG_SCHEMA_VERSION = 2.0.0`, DB indexes, `/api/v1/capabilities/indexes`, deprecate legacy `/api/v1/catalog`) | Completed & Merged |
+| **PR L** | [#81](https://github.com/OKAYMIMOT/envior/pull/81) | Extract actual reusable capabilities (`component`/`subsystem`/`blueprint` with source paths, dependency closure, interfaces, config, models, permissions, tests, provenance; reject generic folders) | Completed & Merged |
+| **PR M** | [#82](https://github.com/OKAYMIMOT/envior/pull/82) | Transparent 10-dimension capability quality & maturity scoring (reproducible, missing evidence reduces confidence, popularity cannot compensate) | Completed & Merged |
+| **PR N** | [#83](https://github.com/OKAYMIMOT/envior/pull/83) | Deterministic, explainable capability discovery & search (multi-facet filters, optional model-assisted ranking, source evidence, selection & rejection reasons) | Completed & Merged |
+
 ### Next Phases
-- **Phase 2+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
+- **Phase 3+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
 
 ---
 
