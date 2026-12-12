@@ -1,0 +1,372 @@
+{
+  "run_id": "run_3cb6dba072f64f48",
+  "project_name": "field-dispatch-ops",
+  "idea_prompt": "Build an inventory and dispatch API with RBAC and audit trail",
+  "status": "completed",
+  "approved_by": "miles",
+  "plan": {
+    "schema_version": "2.0",
+    "generated_at": "2026-12-12T18:46:39.513882+00:00",
+    "project_name": "field-dispatch-ops",
+    "requirements_spec": {
+      "schema_version": "1.0",
+      "project_name": "field-dispatch-ops",
+      "raw_prompt": "Build an inventory and dispatch API with RBAC and audit trail",
+      "actors": [
+        "admin",
+        "operator"
+      ],
+      "entities": [
+        "Item",
+        "StockMovement",
+        "Warehouse"
+      ],
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "purpose": "Liveness probe"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/items",
+          "purpose": "List Items"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/items",
+          "purpose": "Create Item"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/stock-movements",
+          "purpose": "List StockMovements"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/stock-movements",
+          "purpose": "Create StockMovement"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/warehouses",
+          "purpose": "List Warehouses"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/warehouses",
+          "purpose": "Create Warehouse"
+        }
+      ],
+      "constraints": [
+        "https_only",
+        "non_root_container",
+        "automated_tests_required",
+        "rbac_enforced"
+      ],
+      "acceptance_criteria": [
+        "GET /health returns 200 OK",
+        "All entity CRUD endpoints pass automated pytest suite",
+        "SecurityGate reports 0 CRITICAL/HIGH findings"
+      ]
+    },
+    "target_stack": {
+      "language": "python",
+      "runtime": "python3.12",
+      "database": "sqlite"
+    },
+    "selected_candidates": [
+      {
+        "requirement": "Item",
+        "capability_name": "envior-rbac",
+        "compatibility": "compatible",
+        "adaptations_required": [],
+        "matched_reasons": [
+          "matches language 'python'",
+          "query terms matched: and, dispatch, item, rbac"
+        ],
+        "source_evidence": {
+          "source_paths": [
+            "packages/common_models/rbac.py"
+          ],
+          "provenance": {
+            "commit_sha": "1068a70bf9a2ad515030b731fdfc098533f8dd13"
+          }
+        }
+      },
+      {
+        "requirement": "StockMovement",
+        "capability_name": "envior-rbac",
+        "compatibility": "compatible",
+        "adaptations_required": [],
+        "matched_reasons": [
+          "matches language 'python'",
+          "query terms matched: and, dispatch, rbac"
+        ],
+        "source_evidence": {
+          "source_paths": [
+            "packages/common_models/rbac.py"
+          ],
+          "provenance": {
+            "commit_sha": "1068a70bf9a2ad515030b731fdfc098533f8dd13"
+          }
+        }
+      },
+      {
+        "requirement": "Warehouse",
+        "capability_name": "envior-rbac",
+        "compatibility": "compatible",
+        "adaptations_required": [],
+        "matched_reasons": [
+          "matches language 'python'",
+          "query terms matched: and, dispatch, rbac"
+        ],
+        "source_evidence": {
+          "source_paths": [
+            "packages/common_models/rbac.py"
+          ],
+          "provenance": {
+            "commit_sha": "1068a70bf9a2ad515030b731fdfc098533f8dd13"
+          }
+        }
+      }
+    ],
+    "rejected_candidates": [],
+    "requirement_coverage": [
+      {
+        "requirement": "Item",
+        "strategy": "reuse",
+        "candidate": "envior-rbac",
+        "status": "candidate_selected_pending_verification"
+      },
+      {
+        "requirement": "StockMovement",
+        "strategy": "reuse",
+        "candidate": "envior-rbac",
+        "status": "candidate_selected_pending_verification"
+      },
+      {
+        "requirement": "Warehouse",
+        "strategy": "reuse",
+        "candidate": "envior-rbac",
+        "status": "candidate_selected_pending_verification"
+      }
+    ],
+    "missing_functionality": [],
+    "required_adaptations": [],
+    "integration_complexity": "low",
+    "approval_checkpoints": [
+      {
+        "stage": "plan_review",
+        "required": true,
+        "reason": "Approve reuse vs new-development decisions before assembly."
+      },
+      {
+        "stage": "post_integration_verification",
+        "required": true,
+        "reason": "Verify isolated integration tests and security gates before promotion."
+      }
+    ]
+  },
+  "memory_advisory": {
+    "query": "item",
+    "recommended_solutions": [],
+    "known_failed_approaches": []
+  },
+  "assembly": {
+    "schema_version": "2.0",
+    "project_name": "field-dispatch-ops",
+    "workspace_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops",
+    "independent_source_repos": [
+      "https://github.com/OKAYMIMOT/dispatch-rules",
+      "https://github.com/OKAYMIMOT/envior"
+    ],
+    "reused_file_count": 2,
+    "adapted_file_count": 0,
+    "migration_files": [
+      "migrations/001_init.sql"
+    ],
+    "integration": {
+      "workspace_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops",
+      "tests_passed": true,
+      "test_returncode": 0,
+      "test_output": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s",
+      "execution": {
+        "command": [
+          "C:\\Users\\miles\\ENVIOR\\.venv\\Scripts\\python.exe",
+          "-m",
+          "pytest",
+          "-q"
+        ],
+        "backend": "subprocess_restricted",
+        "returncode": 0,
+        "stdout": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s\n",
+        "stderr": "",
+        "duration_ms": 1618.29,
+        "timed_out": false,
+        "cancelled": false,
+        "cleaned_up": true,
+        "network_allowed": false,
+        "passed": true,
+        "metadata": {
+          "timeout_seconds": 60,
+          "max_memory_mb": 512,
+          "max_cpu_seconds": 30,
+          "source_workspace": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops"
+        }
+      },
+      "security_passed": true,
+      "finding_count": 0,
+      "ready_for_promotion": true
+    },
+    "tests_passed": true
+  },
+  "deployment": {
+    "preview_url": "https://enviorlab.app/previews/field-dispatch-ops",
+    "dockerfile_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops\\Dockerfile",
+    "smoke_passed": true,
+    "deployed_at": "2026-12-12T18:46:41.596917+00:00"
+  },
+  "post_run": {
+    "lesson_id": "mem_0d55316f8b844614",
+    "lesson_verified": true,
+    "telemetry_snapshot": {
+      "schema_version": "1.0",
+      "generated_at": "2026-12-12T18:46:41.605305+00:00",
+      "fabricated_data": false,
+      "sections": {
+        "overview": {
+          "repository_count": 0,
+          "capability_count": 0,
+          "composition_count": 1,
+          "active_agent_runs": 0,
+          "status": "idle"
+        },
+        "repositories": {
+          "items": [],
+          "revisions": []
+        },
+        "software_dna": {
+          "items": [],
+          "coverage_recorded": 0
+        },
+        "capability_library": {
+          "items": [],
+          "verified_count": 0
+        },
+        "foundry": {
+          "compositions": [
+            {
+              "schema_version": "2.0",
+              "project_name": "field-dispatch-ops",
+              "workspace_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops",
+              "independent_source_repos": [
+                "https://github.com/OKAYMIMOT/dispatch-rules",
+                "https://github.com/OKAYMIMOT/envior"
+              ],
+              "reused_file_count": 2,
+              "adapted_file_count": 0,
+              "migration_files": [
+                "migrations/001_init.sql"
+              ],
+              "integration": {
+                "workspace_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops",
+                "tests_passed": true,
+                "test_returncode": 0,
+                "test_output": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s",
+                "execution": {
+                  "command": [
+                    "C:\\Users\\miles\\ENVIOR\\.venv\\Scripts\\python.exe",
+                    "-m",
+                    "pytest",
+                    "-q"
+                  ],
+                  "backend": "subprocess_restricted",
+                  "returncode": 0,
+                  "stdout": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s\n",
+                  "stderr": "",
+                  "duration_ms": 1618.29,
+                  "timed_out": false,
+                  "cancelled": false,
+                  "cleaned_up": true,
+                  "network_allowed": false,
+                  "passed": true,
+                  "metadata": {
+                    "timeout_seconds": 60,
+                    "max_memory_mb": 512,
+                    "max_cpu_seconds": 30,
+                    "source_workspace": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops"
+                  }
+                },
+                "security_passed": true,
+                "finding_count": 0,
+                "ready_for_promotion": true
+              },
+              "tests_passed": true
+            }
+          ]
+        },
+        "agent_runs": {
+          "items": [
+            {
+              "id": "run_3cb6dba072f64f48",
+              "status": "completed"
+            }
+          ],
+          "active_count": 0
+        },
+        "workspaces": {
+          "items": []
+        },
+        "evaluations": {
+          "items": [
+            {
+              "workspace_path": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops",
+              "tests_passed": true,
+              "test_returncode": 0,
+              "test_output": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s",
+              "execution": {
+                "command": [
+                  "C:\\Users\\miles\\ENVIOR\\.venv\\Scripts\\python.exe",
+                  "-m",
+                  "pytest",
+                  "-q"
+                ],
+                "backend": "subprocess_restricted",
+                "returncode": 0,
+                "stdout": ".                                                                        [100%]\n============================== warnings summary ===============================\n..\\..\\..\\..\\..\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\miles\\ENVIOR\\.venv\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.52s\n",
+                "stderr": "",
+                "duration_ms": 1618.29,
+                "timed_out": false,
+                "cancelled": false,
+                "cleaned_up": true,
+                "network_allowed": false,
+                "passed": true,
+                "metadata": {
+                  "timeout_seconds": 60,
+                  "max_memory_mb": 512,
+                  "max_cpu_seconds": 30,
+                  "source_workspace": "C:\\Users\\miles\\AppData\\Local\\Temp\\envior-e2e-proof-m03gjw7p\\assembled\\field-dispatch-ops"
+                }
+              },
+              "security_passed": true,
+              "finding_count": 0,
+              "ready_for_promotion": true
+            }
+          ],
+          "passed_count": 1
+        },
+        "models": {
+          "calls_recorded": 0,
+          "total_cost_usd": 0,
+          "history": []
+        },
+        "settings": {}
+      }
+    },
+    "finalized_at": "2026-12-12T18:46:41.605414+00:00"
+  },
+  "created_at": "2026-12-12T18:46:39.516620+00:00",
+  "updated_at": "2026-12-12T18:46:41.605423+00:00",
+  "measured_elapsed_ms": 2209.78
+}
