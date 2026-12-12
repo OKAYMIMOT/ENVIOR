@@ -258,6 +258,25 @@ resource "aws_iam_role_policy_attachment" "github_actions_ecr" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser"
 }
 
+# Least-privilege ECS rollout policy: ONLY allow forcing new deployments on the 2 prod services.
+resource "aws_iam_role_policy" "github_actions_ecs_deploy" {
+  name = "rollout-ecs-services"
+  role = aws_iam_role.github_actions_ecr.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid    = "ForceNewDeploymentProdServices"
+      Effect = "Allow"
+      Action = ["ecs:UpdateService"]
+      Resource = [
+        aws_ecs_service.control_plane.id,
+        aws_ecs_service.dashboard.id,
+      ]
+    }]
+  })
+}
+
 output "github_actions_role_arn" {
   value = aws_iam_role.github_actions_ecr.arn
 }

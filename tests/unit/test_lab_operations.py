@@ -54,9 +54,7 @@ def test_full_lab_operations_and_lifecycle() -> None:
         headers=ADMIN,
         json={"project_id": harborlight["id"], "name": "harborlight-lab"},
     ).json()
-    hl_env = client.post(
-        f"/api/v1/environments/{hl_env['id']}/provision-all", headers=ADMIN
-    ).json()
+    hl_env = client.post(f"/api/v1/environments/{hl_env['id']}/provision-all", headers=ADMIN).json()
     assert hl_env["state"] == "READY"
 
     # 2. Lifecycle: stop -> start -> reset -> destroy on a newly created env
