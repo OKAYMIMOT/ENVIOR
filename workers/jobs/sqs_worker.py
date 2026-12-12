@@ -86,6 +86,32 @@ def archive_job_result(
     return key
 
 
+def update_job_record(
+    database_url: str,
+    job_id: str,
+    *,
+    status: str,
+    artifact_key: str | None = None,
+) -> None:
+    """Update a JobRecord status and artifact_refs_json in PostgreSQL/SQLite."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import create_engine, text
+
+    eng = create_engine(database_url)
+    refs = json.dumps([artifact_key]) if artifact_key else "[]"
+    now = datetime.now(UTC)
+    with eng.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE jobs SET status = :status, artifact_refs_json = :refs, "
+                "updated_at = :now WHERE id = :job_id"
+            ),
+            {"status": status, "refs": refs, "now": now, "job_id": job_id},
+        )
+    eng.dispose()
+
+
 def run_worker_daemon() -> None:
     """Long-running SQS worker entrypoint (`python -m workers.jobs.sqs_worker`)."""
     import os
@@ -96,14 +122,22 @@ def run_worker_daemon() -> None:
     queue_url = os.environ["ENVIOR_JOBS_QUEUE_URL"]
     region = os.environ.get("AWS_REGION", "us-west-2")
     bucket = os.environ.get("ENVIOR_ARTIFACTS_BUCKET", "")
+    db_url = os.environ.get("DATABASE_URL", "")
     sqs = boto3.client("sqs", region_name=region)
     s3 = boto3.client("s3", region_name=region) if bucket else None
 
     while True:
         outcomes = poll_once(sqs, queue_url)
-        if s3 and bucket:
-            for idx, out in enumerate(outcomes):
-                archive_job_result(s3, bucket, f"{int(time.time())}-{idx}", out)
+        for idx, out in enumerate(outcomes):
+            job_id = str(out.get("job_id") or f"{int(time.time())}-{idx}")
+            art_key = archive_job_result(s3, bucket, job_id, out) if (s3 and bucket) else None
+            if db_url and out.get("job_id"):
+                update_job_record(
+                    db_url,
+                    str(out["job_id"]),
+                    status=str(out.get("status", "SUCCEEDED")),
+                    artifact_key=art_key,
+                )
         if not outcomes:
             time.sleep(2)
 
