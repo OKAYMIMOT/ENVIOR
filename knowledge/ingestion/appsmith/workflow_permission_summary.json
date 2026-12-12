@@ -1,0 +1,263 @@
+{
+  "snapshot_id": "snap_50ca8fa0e14b9bdb463b4b12",
+  "commit_sha": "da11ada9a8c1b2eda5f9a02d6487cc914b3fa831",
+  "state_transition_count": 35,
+  "sample_state_transitions": [
+    {
+      "target_state": "PENDING",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/QueryPane/QueryPane_Postgres_Spec.js:127"
+    },
+    {
+      "target_state": "PERMISSION_PROMPT",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/locators/WidgetLocators.ts:69"
+    },
+    {
+      "target_state": "DEFAULT",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/locators/WidgetLocators.ts:70"
+    },
+    {
+      "target_state": "COMPLETE",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/locators/WidgetLocators.ts:71"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/support/Pages/Anvil/Locators/index.ts:12"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/client/packages/design-system/ads/src/Menu/Menu.styles.tsx:134"
+    },
+    {
+      "target_state": "show",
+      "confidence": "observed",
+      "evidence": "app/client/public/libraries/echarts@5.4.3.js:45"
+    },
+    {
+      "target_state": "hide",
+      "confidence": "observed",
+      "evidence": "app/client/public/libraries/echarts@5.4.3.js:45"
+    },
+    {
+      "target_state": "idle",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:51"
+    },
+    {
+      "target_state": "waiting-idle-callback",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:64"
+    },
+    {
+      "target_state": "loading",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:66"
+    },
+    {
+      "target_state": "waiting-idle-callback",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:73"
+    },
+    {
+      "target_state": "loading-interacted",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:75"
+    },
+    {
+      "target_state": "active-focused",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:81"
+    },
+    {
+      "target_state": "active",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:87"
+    },
+    {
+      "target_state": "active-focused",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/LazyCodeEditor/index.tsx:91"
+    },
+    {
+      "target_state": "APPROVED",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:2985"
+    },
+    {
+      "target_state": "APPROVED",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:3054"
+    },
+    {
+      "target_state": "APPROVED",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:3135"
+    },
+    {
+      "target_state": "APPROVED",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:3239"
+    },
+    {
+      "target_state": "APPROVED",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:3346"
+    },
+    {
+      "target_state": "active",
+      "confidence": "observed",
+      "evidence": "app/client/src/pages/Editor/CustomWidgetBuilder/Editor/AIAssistant/codeApply.test.tsx:280"
+    },
+    {
+      "target_state": "LOADING",
+      "confidence": "observed",
+      "evidence": "app/client/src/pages/Editor/DatasourceInfo/DatasourceViewModeSchema.tsx:274"
+    },
+    {
+      "target_state": "FAILED",
+      "confidence": "observed",
+      "evidence": "app/client/src/pages/Editor/DatasourceInfo/DatasourceViewModeSchema.tsx:278"
+    },
+    {
+      "target_state": "NODATA",
+      "confidence": "observed",
+      "evidence": "app/client/src/pages/Editor/DatasourceInfo/DatasourceViewModeSchema.tsx:291"
+    }
+  ],
+  "event_job_count": 33,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:38"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:44"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:50"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:208"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:223"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:241"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:282"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:294"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:297"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:304"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:307"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:313"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:316"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:319"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:322"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:326"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:333"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/cypress/e2e/Regression/ServerSide/Postgres_DataTypes/Array_Spec.ts:340"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11362"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11403"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11562"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11603"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11613"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11613"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/client/src/components/editorComponents/PartialImportExport/PartialExportModal/unitTestUtils.ts:11615"
+    }
+  ],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 1
+}

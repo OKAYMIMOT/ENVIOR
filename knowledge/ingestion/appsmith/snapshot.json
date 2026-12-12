@@ -1,0 +1,74 @@
+{
+  "snapshot_id": "snap_6fd4d5cbeb273b75816f410b",
+  "repo_url": "https://github.com/appsmithorg/appsmith",
+  "commit_sha": "da11ada9a8c1b2eda5f9a02d6487cc914b3fa831",
+  "content_sha256": "c9c571f687f174e0d4a933e5d8a61da92b0780bc72960970ee32beea65b1d09b",
+  "file_count": 14216,
+  "excluded_count": 8,
+  "licenses": [
+    {
+      "path": "LICENSE",
+      "spdx_id": "Apache-2.0"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/inter/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/monteserrat/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/noto-sans/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/nunito-sans/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/open-sans/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/poppins/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/roboto/license.txt",
+      "spdx_id": "Apache-2.0"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/rubik/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/twemoji/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/assets/fonts/custom/ubuntu/license.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "app/client/src/ce/utils/licenseHelpers.tsx",
+      "spdx_id": "detected"
+    },
+    {
+      "path": "app/client/src/ee/utils/licenseHelpers.ts",
+      "spdx_id": "detected"
+    },
+    {
+      "path": "app/server/appsmith-server/src/main/java/com/appsmith/server/constants/LicensePlan.java",
+      "spdx_id": "detected"
+    },
+    {
+      "path": "app/server/appsmith-server/src/main/java/com/appsmith/server/domains/License.java",
+      "spdx_id": "detected"
+    },
+    {
+      "path": "app/server/appsmith-server/src/main/java/com/appsmith/server/domains/ce/LicenseCE.java",
+      "spdx_id": "detected"
+    }
+  ]
+}
