@@ -1,0 +1,233 @@
+{
+  "snapshot_id": "snap_7f21a093b9fe05b061b7be84",
+  "commit_sha": "8afd3d5a56d6e254d46444c28c9fb8ed3e0def40",
+  "state_transition_count": 19,
+  "sample_state_transitions": [
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_bulk_operations.py:479"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_bulk_operations.py:588"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:266"
+    },
+    {
+      "target_state": "FAILURE",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:279"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:291"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:304"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:312"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:321"
+    },
+    {
+      "target_state": "REVOKED",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_task_signals.py:327"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/mail.py:306"
+    },
+    {
+      "target_state": "FAILED",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/mail.py:318"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/factories.py:57"
+    },
+    {
+      "target_state": "FAILED",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_api.py:761"
+    },
+    {
+      "target_state": "FAILED",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_api.py:789"
+    },
+    {
+      "target_state": "FAILED",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_api.py:813"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_mail.py:978"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_mail.py:1020"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_mail.py:1063"
+    },
+    {
+      "target_state": "SUCCESS",
+      "confidence": "observed",
+      "evidence": "src/paperless_mail/tests/test_mail.py:1149"
+    }
+  ],
+  "event_job_count": 100,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1736"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1739"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1744"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1747"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1752"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1756"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1761"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1766"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/models.py:1775"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/tasks.py:754"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2049"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2050"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2057"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2058"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2065"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2067"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2080"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0001_squashed.py:2082"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0002_squashed.py:42"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0021_widen_workflow_integer_fields.py:27"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0021_widen_workflow_integer_fields.py:28"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0021_widen_workflow_integer_fields.py:36"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/documents/migrations/0021_widen_workflow_integer_fields.py:38"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_api_bulk_edit.py:48"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "src/documents/tests/test_api_bulk_edit.py:52"
+    }
+  ],
+  "auth_boundary_count": 2,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 126
+}

@@ -1,0 +1,14 @@
+{
+  "snapshot_id": "snap_c142f2bc4e35c7d28a44204a",
+  "repo_url": "https://github.com/paperless-ngx/paperless-ngx",
+  "commit_sha": "8afd3d5a56d6e254d46444c28c9fb8ed3e0def40",
+  "content_sha256": "043c6bdc8f70c393a67844a9d02c8f11d278a131269f2b6f9ea884a06ca5d95b",
+  "file_count": 1637,
+  "excluded_count": 3,
+  "licenses": [
+    {
+      "path": "LICENSE",
+      "spdx_id": "AGPL-3.0"
+    }
+  ]
+}
