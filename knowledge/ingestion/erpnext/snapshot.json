@@ -1,0 +1,14 @@
+{
+  "snapshot_id": "snap_8532df4f8fd7ef6f16438dae",
+  "repo_url": "https://github.com/frappe/erpnext",
+  "commit_sha": "f6354cbcbf9e453831938e11bd29e60e3039df5f",
+  "content_sha256": "5e0cfbc79478e74c437df14b4bf5978c6108610c49d616d2ab2d4bffdfc259d9",
+  "file_count": 6104,
+  "excluded_count": 2,
+  "licenses": [
+    {
+      "path": "license.txt",
+      "spdx_id": "AGPL-3.0"
+    }
+  ]
+}
