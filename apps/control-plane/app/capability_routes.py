@@ -24,6 +24,7 @@ from workers.intelligence.capability_catalog import (
 from workers.intelligence.compatibility import evaluate_compatibility
 
 router = APIRouter(prefix="/api/v1/capabilities", tags=["capabilities"])
+CATALOG_SCHEMA_VERSION = "2.0.0"
 DbSession = Annotated[Session, Depends(get_db)]
 CreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
 
@@ -36,14 +37,14 @@ class CapabilityRecord(Base):
     __tablename__ = "capabilities"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    name: Mapped[str] = mapped_column(String(128), nullable=False)
+    name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
-    level: Mapped[str] = mapped_column(String(32), nullable=False, default="component")
+    level: Mapped[str] = mapped_column(String(32), nullable=False, default="component", index=True)
     summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    source_repo: Mapped[str] = mapped_column(String(512), nullable=False, default="")
+    source_repo: Mapped[str] = mapped_column(String(512), nullable=False, default="", index=True)
     source_commit: Mapped[str] = mapped_column(String(64), nullable=False, default="")
-    license: Mapped[str] = mapped_column(String(64), nullable=False, default="unknown")
-    maturity: Mapped[str] = mapped_column(String(8), nullable=False, default="L0")
+    license: Mapped[str] = mapped_column(String(64), nullable=False, default="unknown", index=True)
+    maturity: Mapped[str] = mapped_column(String(8), nullable=False, default="L0", index=True)
     tests_passed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     critical_findings: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     quarantined: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -83,6 +84,7 @@ def _serialize_cap(cap: CapabilityRecord) -> dict[str, Any]:
         evidence_count=len(evidence_refs),
     )
     return {
+        "schema_version": CATALOG_SCHEMA_VERSION,
         "id": cap.id,
         "name": cap.name,
         "version": cap.version,
@@ -171,6 +173,39 @@ def search_capabilities(
         needle = q.lower()
         rows = [r for r in rows if needle in r.name.lower() or needle in r.summary.lower()]
     return [_serialize_cap(r) for r in rows]
+
+
+@router.get("/indexes")
+def get_catalog_indexes(db: DbSession) -> dict[str, Any]:
+    """Return canonical catalog indexes by repository, interface, dependency, license, and tech."""
+    rows = list(db.scalars(select(CapabilityRecord)).all())
+    by_repo: dict[str, list[str]] = {}
+    by_license: dict[str, list[str]] = {}
+    by_tech: dict[str, list[str]] = {}
+    by_interface: dict[str, list[str]] = {}
+    by_dependency: dict[str, list[str]] = {}
+
+    for cap in rows:
+        contract = json.loads(cap.contract_json or "{}")
+        if cap.source_repo:
+            by_repo.setdefault(cap.source_repo, []).append(cap.id)
+        by_license.setdefault(cap.license, []).append(cap.id)
+        for tech in contract.get("supported_stacks", []):
+            by_tech.setdefault(str(tech), []).append(cap.id)
+        for iface in contract.get("interfaces", []):
+            by_interface.setdefault(str(iface), []).append(cap.id)
+        for dep in contract.get("dependencies", []):
+            by_dependency.setdefault(str(dep), []).append(cap.id)
+
+    return {
+        "schema_version": CATALOG_SCHEMA_VERSION,
+        "total_capabilities": len(rows),
+        "by_repository": by_repo,
+        "by_license": by_license,
+        "by_technology": by_tech,
+        "by_interface": by_interface,
+        "by_dependency": by_dependency,
+    }
 
 
 @router.get("/{cap_id}")
