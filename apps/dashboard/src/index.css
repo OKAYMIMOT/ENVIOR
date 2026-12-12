@@ -291,17 +291,54 @@ code, pre {
   font-size: 12px;
 }
 
-.input, .select {
+.input, .select,
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
   background: var(--bg-canvas);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: 7px;
   padding: 8px 11px;
   font-size: 13px;
+  font-family: inherit;
   outline: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.input:focus, .select:focus {
+.input:focus, .select:focus,
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+button:not(.nav-item):not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  transition: all 0.12s ease;
+}
+
+button:not(.nav-item):not(.btn):hover:not(:disabled) {
   border-color: var(--accent);
 }
 
