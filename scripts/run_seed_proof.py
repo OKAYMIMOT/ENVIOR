@@ -33,7 +33,7 @@ def run_seed_proof(
                 "name": f"{name}-core",
                 "languages": [lang.lower() for lang in dna["technology"]["languages"]]
                 or ["python"],
-                "license": "MIT" if dna["identity"]["license"] == "detected" else "unknown",
+                "license": dna["identity"]["license"],
                 "maturity": "L3" if dna["quality"]["test_file_count"] > 0 else "L1",
                 "source_commit": "pinned-local",
             }
