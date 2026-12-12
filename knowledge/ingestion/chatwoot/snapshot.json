@@ -1,0 +1,18 @@
+{
+  "snapshot_id": "snap_f8ebd2a59cd94102615ddd03",
+  "repo_url": "https://github.com/chatwoot/chatwoot",
+  "commit_sha": "f2f360b04947dfc5005644cadec5d7f674633f52",
+  "content_sha256": "0a9c31f838ddddc38649915f28151824d589dc5d661ab99e5ed6a14fe4bab757",
+  "file_count": 10318,
+  "excluded_count": 5,
+  "licenses": [
+    {
+      "path": "LICENSE",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "enterprise/LICENSE",
+      "spdx_id": "detected"
+    }
+  ]
+}
