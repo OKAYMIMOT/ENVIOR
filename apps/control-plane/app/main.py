@@ -158,20 +158,31 @@ def root_redirect() -> RedirectResponse:
     return RedirectResponse(url="/docs")
 
 
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon_svg() -> Response:
+    """Serve the Envior SVG brand favicon."""
+    from pathlib import Path
+
+    svg_path = Path(__file__).resolve().parent / "static" / "favicon.svg"
+    return Response(content=svg_path.read_bytes(), media_type="image/svg+xml")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_ico() -> Response:
+    """Serve the Envior ICO brand favicon."""
+    from pathlib import Path
+
+    ico_path = Path(__file__).resolve().parent / "static" / "envior.ico"
+    return Response(content=ico_path.read_bytes(), media_type="image/x-icon")
+
+
 @app.get("/docs", include_in_schema=False)
 def custom_swagger_ui() -> HTMLResponse:
-    """Serve Swagger UI styled to match the POC Lab dark theme."""
-    favicon = (
-        "data:image/svg+xml,"
-        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
-        "%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E"
-        "%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' "
-        "font-weight='800' font-size='18' fill='white'%3EE%3C/text%3E%3C/svg%3E"
-    )
+    """Serve Swagger UI styled to match the Envior dark theme."""
     base = get_swagger_ui_html(
         openapi_url=app.openapi_url or "/openapi.json",
-        title="POC Lab — Control Plane API",
-        swagger_favicon_url=favicon,
+        title="Envior — Control Plane API",
+        swagger_favicon_url="/favicon.svg",
     )
     html = base.body.decode("utf-8").replace("<body>", f"<body>{_DOCS_CUSTOM_CSS}", 1)
     return HTMLResponse(content=html)
