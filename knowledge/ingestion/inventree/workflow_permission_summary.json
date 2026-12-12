@@ -1,0 +1,137 @@
+{
+  "snapshot_id": "snap_f3842cdae4cfee4b3d4d3748",
+  "commit_sha": "e3c72a9ca2c1662b536c6de6492aba1aefa3648f",
+  "state_transition_count": 0,
+  "sample_state_transitions": [],
+  "event_job_count": 62,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "tasks.py:385"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/InvenTree/tasks.py:61"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/InvenTree/tasks.py:730"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/InvenTree/tasks.py:732"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/InvenTree/test_tasks.py:52"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/common/setting/system.py:580"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/order/test_sales_order.py:496"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/part/models.py:2274"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/_internal/base.py:80"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:25"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:26"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:31"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:35"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:133"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:135"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:138"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:138"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:140"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:142"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:146"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/base/integration/ScheduleMixin.py:189"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/builtin/events/auto_issue_orders.py:25"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/samples/integration/scheduled_task.py:9"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/samples/integration/scheduled_task.py:17"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/plugin/samples/integration/scheduled_task.py:28"
+    }
+  ],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 17
+}
