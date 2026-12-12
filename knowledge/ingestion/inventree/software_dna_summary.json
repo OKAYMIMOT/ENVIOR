@@ -1,0 +1,91 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_40eea5606750e5ea2468097e",
+  "commit_sha": "e3c72a9ca2c1662b536c6de6492aba1aefa3648f",
+  "module_count": 1346,
+  "dependency_edge_count": 9945,
+  "entrypoint_count": 10,
+  "entrypoints": [
+    {
+      "path": ".github/scripts/check_exported_data.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/check_exported_data.py"
+    },
+    {
+      "path": ".github/scripts/check_imported_data.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/check_imported_data.py"
+    },
+    {
+      "path": ".github/scripts/check_source_strings.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/check_source_strings.py"
+    },
+    {
+      "path": ".github/scripts/seed_content_excludes_data.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/seed_content_excludes_data.py"
+    },
+    {
+      "path": ".github/scripts/version_check.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/version_check.py"
+    },
+    {
+      "path": "docs/extract_schema.py",
+      "confidence": "observed",
+      "evidence": "docs/extract_schema.py"
+    },
+    {
+      "path": "docs/main.py",
+      "confidence": "inferred",
+      "evidence": "docs/main.py"
+    },
+    {
+      "path": "src/backend/InvenTree/manage.py",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/manage.py"
+    },
+    {
+      "path": "src/backend/InvenTree/script/update_icons.py",
+      "confidence": "observed",
+      "evidence": "src/backend/InvenTree/script/update_icons.py"
+    },
+    {
+      "path": "src/frontend/lib/index.ts",
+      "confidence": "inferred",
+      "evidence": "src/frontend/lib/index.ts"
+    }
+  ],
+  "route_count": 4,
+  "model_count": 431,
+  "migration_count": 202,
+  "config_requirement_count": 26,
+  "build_deployment": [
+    ".devcontainer/Dockerfile",
+    ".devcontainer/docker-compose.yml",
+    ".github/workflows/backport.yaml",
+    ".github/workflows/check_translations.yaml",
+    ".github/workflows/docker.yaml",
+    ".github/workflows/frontend.yaml",
+    ".github/workflows/import_export.yaml",
+    ".github/workflows/migration_tests.yaml",
+    ".github/workflows/qc_checks.yaml",
+    ".github/workflows/release.yaml",
+    ".github/workflows/scorecard.yaml",
+    ".github/workflows/slop_detect.yaml",
+    ".github/workflows/stale.yaml",
+    ".github/workflows/translations.yaml",
+    ".github/workflows/update.yml.disabled",
+    "contrib/container/Dockerfile",
+    "contrib/container/docker-compose.yml",
+    "pyproject.toml",
+    "src/frontend/package.json"
+  ],
+  "coverage": {
+    "full": 716,
+    "partial": 630,
+    "unsupported": 991,
+    "parse_error": 0
+  }
+}

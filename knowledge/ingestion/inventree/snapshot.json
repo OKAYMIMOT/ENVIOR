@@ -1,0 +1,30 @@
+{
+  "snapshot_id": "snap_40eea5606750e5ea2468097e",
+  "repo_url": "https://github.com/inventree/InvenTree",
+  "commit_sha": "e3c72a9ca2c1662b536c6de6492aba1aefa3648f",
+  "content_sha256": "b77a5cc129d85bd1715ca0b1f2ffdb966add85c344162bf0a9d61fcec800acf8",
+  "file_count": 2337,
+  "excluded_count": 6,
+  "licenses": [
+    {
+      "path": "LICENSE",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "docs/LICENSE",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "src/backend/InvenTree/InvenTree/static/tabler-icons/LICENSE",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "src/frontend/LICENSE",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "src/frontend/src/components/modals/LicenseModal.tsx",
+      "spdx_id": "detected"
+    }
+  ]
+}
