@@ -139,6 +139,12 @@ resource "aws_iam_role_policy" "control_plane_previews" {
         Action   = ["secretsmanager:GetSecretValue"]
         Resource = aws_secretsmanager_secret.github_preview_pat.arn
       },
+      {
+        Sid      = "DispatchJobsQueue"
+        Effect   = "Allow"
+        Action   = ["sqs:SendMessage"]
+        Resource = aws_sqs_queue.jobs.arn
+      },
     ]
   })
 }

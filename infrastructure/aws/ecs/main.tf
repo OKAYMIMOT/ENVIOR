@@ -148,6 +148,7 @@ resource "aws_ecs_task_definition" "control_plane" {
         { name = "ENVIOR_EXEC_ROLE_ARN", value = aws_iam_role.ecs_task_execution.arn },
         { name = "ENVIOR_PREVIEW_ECR_URL", value = aws_ecr_repository.previews.repository_url },
         { name = "ENVIOR_ARTIFACTS_BUCKET", value = aws_s3_bucket.artifacts.bucket },
+        { name = "ENVIOR_JOBS_QUEUE_URL", value = aws_sqs_queue.jobs.url },
         { name = "ENVIOR_GITHUB_PAT_SECRET_ID", value = aws_secretsmanager_secret.github_preview_pat.name },
       ]
       secrets = [
