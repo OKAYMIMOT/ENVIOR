@@ -1,12 +1,45 @@
-# Envior — Implementation Gap Report & Deployment-Readiness Roadmap
+# Envior — Master Implementation Roadmap & Project Direction
 
-**Baseline Commit:** `bfe8b85` (`main`)
-**Live Deployment:** `https://enviorlab.app` (AWS ECS Fargate + ALB HTTPS TLS 1.3 + ACM + RDS PostgreSQL 16 + Secrets Manager + S3 Remote State)
-**Authoritative Direction:** [docs/handoffs/CURRENT_AGENT_HANDOFF.md](../handoffs/CURRENT_AGENT_HANDOFF.md)
+**Current Baseline:** `main` (`3faa3c1`, 129 unit tests passing)  
+**Live Deployment:** `https://enviorlab.app` (AWS ECS Fargate + ALB HTTPS TLS 1.3 + ACM + RDS PostgreSQL 16 + Secrets Manager + S3 Remote State)  
+**Authoritative Direction:** [docs/handoffs/CURRENT_AGENT_HANDOFF.md](../handoffs/CURRENT_AGENT_HANDOFF.md) | [docs/product/COMPLETION_SIGN_OFF.md](COMPLETION_SIGN_OFF.md)
 
 ---
 
-## 1. Current Verified Baseline (What Exists Today)
+## 0. Project Direction: What Envior Is Doing & Where It Is Going
+
+Envior is evolving into a **security-first, evidence-backed Software Intelligence Foundry and Isolated POC Lab**:
+- **What it does today:** Ingests repositories into immutable, checksummed snapshots; extracts multi-language structural Software DNA, workflows, permission boundaries, and isolated runtime test evidence; enforces fail-closed security gates and RBAC across API, CLI, and MCP; and assembles provenance-tracked applications in confined workspaces.
+- **Where it is going:** Completing the full PR-by-PR roadmap from Phase 0 (Security & Foundation) and Phase 1 (Repository Intelligence) into subsequent phases (Capability Catalog & Composition, Autonomous Bounded Repair, and Multi-Repo Production Proof) with every claim backed by reproducible execution evidence.
+
+---
+
+## 1. PR-by-PR Implementation Roadmap (Reconciled with GitHub PR History)
+
+### Phase 0 — Security and Foundation *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR A** | [#69](https://github.com/OKAYMIMOT/envior/pull/69) | Fix composition security vulnerabilities (input validation, `json.dumps` safe serialization, approved workspace & symlink guards, Foundry RBAC, block control-plane code execution) | Completed & Merged |
+| **PR B** | [#70](https://github.com/OKAYMIMOT/envior/pull/70) | Build isolated execution environments (`DisposableWorkspace`, secret stripping, default network blocking, timeout/cancellation, fail-closed container isolation) | Completed & Merged |
+| **PR C** | [#71](https://github.com/OKAYMIMOT/envior/pull/71) | Complete API and MCP authorization audit (anti-role-header escalation, cross-user/project ownership checks, MCP RBAC & path-traversal guards, rate & payload limits) | Completed & Merged |
+| **PR D** | [#72](https://github.com/OKAYMIMOT/envior/pull/72) | Fail-closed security gates and CI repair (per-scanner status, mandatory scanner blocking, pinned `boto3` + `PyYAML` in `reap-previews.yml`) | Completed & Merged |
+| **PR E** | [#73](https://github.com/OKAYMIMOT/envior/pull/73) | Correct completion documentation and seed proof (immutable Git SHAs, real reused source counts, execution-gated `L3` maturity, disclosed unexecuted checks) | Completed & Merged |
+
+### Phase 1 — Repository Intelligence *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR F** | [#74](https://github.com/OKAYMIMOT/envior/pull/74) | Immutable repository snapshots and provenance (`snapshot_id`, file SHA-256 checksums, nested SPDX licenses, secret/vendor exclusion reasons, non-destructive revisions) | Completed & Merged |
+| **PR G** | [#75](https://github.com/OKAYMIMOT/envior/pull/75) | Language adapter framework (`LanguageAdapter` ABC, `PythonAstAdapter`, `JsTsAdapter`, `SqlAdapter`, parser version & explicit coverage/unsupported-syntax reporting) | Completed & Merged |
+| **PR H** | [#76](https://github.com/OKAYMIMOT/envior/pull/76) | Structural Software DNA (module maps, observed/inferred dependency edges, entrypoints, routes, models, migrations, config requirements, build/deployment files) | Completed & Merged |
+| **PR I** | [#77](https://github.com/OKAYMIMOT/envior/pull/77) | Workflow and permission analysis (state transitions, events/jobs, API contracts, auth boundaries, roles/permissions, observed vs inferred ownership rules) | Completed & Merged |
+| **PR J** | [#78](https://github.com/OKAYMIMOT/envior/pull/78) | Test and runtime intelligence (framework/build/runtime discovery, isolated sandbox test execution, discovered vs executed distinction, execution-backed maturity) | Completed & Merged |
+
+### Next Phases
+- **Phase 2+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
+
+---
+
+## 2. Historical Baseline (Pre-Phase 0)
 
 | Area | Status | Evidence |
 | :--- | :--- | :--- |
