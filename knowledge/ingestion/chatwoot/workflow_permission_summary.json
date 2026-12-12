@@ -1,0 +1,183 @@
+{
+  "snapshot_id": "snap_8886486bb00c5851c097574c",
+  "commit_sha": "f2f360b04947dfc5005644cadec5d7f674633f52",
+  "state_transition_count": 27,
+  "sample_state_transitions": [
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/captain/faqSuggestions.js:13"
+    },
+    {
+      "target_state": "connecting",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/channel/voice/specs/twilioVoiceClient.spec.js:41"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/channel/voice/specs/twilioVoiceClient.spec.js:57"
+    },
+    {
+      "target_state": "reconnecting",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/channel/voice/specs/twilioVoiceClient.spec.js:61"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/channel/voice/specs/twilioVoiceClient.spec.js:67"
+    },
+    {
+      "target_state": "closed",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/api/channel/voice/specs/twilioVoiceClient.spec.js:69"
+    },
+    {
+      "target_state": "resolved",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/composables/spec/useContactConversationNavigation.spec.js:63"
+    },
+    {
+      "target_state": "resolved",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/composables/spec/useSlaStatus.spec.js:80"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/composables/spec/useSlaStatus.spec.js:87"
+    },
+    {
+      "target_state": "ringing",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/helper/specs/voice.spec.js:35"
+    },
+    {
+      "target_state": "paused",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/routes/dashboard/settings/reports/monitors/specs/MonitorShow.spec.js:460"
+    },
+    {
+      "target_state": "paused",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/routes/dashboard/settings/reports/monitors/specs/MonitorShow.spec.js:495"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1295"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1304"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1337"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1370"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1403"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1435"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1444"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1477"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1504"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1516"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1558"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1591"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/helpers/specs/filterHelpers.spec.js:1603"
+    }
+  ],
+  "event_job_count": 9,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/components-next/Contacts/EmptyState/contactEmptyStateContent.js:119"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/components-next/emoji-icon-picker/icons.js:253"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/components-next/emoji-icon-picker/icons.js:259"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/helper/specs/actionCable.spec.js:247"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/routes/dashboard/campaigns/pages/WhatsAppCampaignFormPage.spec.js:109"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/dashboard/routes/dashboard/captain/captain.routes.js:182"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/entrypoints/superadmin.js:409"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/entrypoints/superadmin.js:416"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "app/javascript/entrypoints/superadmin.js:418"
+    }
+  ],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 0
+}

@@ -1,0 +1,171 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_f8ebd2a59cd94102615ddd03",
+  "commit_sha": "f2f360b04947dfc5005644cadec5d7f674633f52",
+  "module_count": 1304,
+  "dependency_edge_count": 3412,
+  "entrypoint_count": 27,
+  "entrypoints": [
+    {
+      "path": ".github/scripts/ghsa_linear_sync.py",
+      "confidence": "observed",
+      "evidence": ".github/scripts/ghsa_linear_sync.py"
+    },
+    {
+      "path": "app/javascript/dashboard/components/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/components/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/components/widgets/conversation/advancedFilterItems/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/components/widgets/conversation/advancedFilterItems/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/components-next/dropdown-menu/base/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/components-next/dropdown-menu/base/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/components-next/table/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/components-next/table/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/components-next/template-preview/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/components-next/template-preview/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/composables/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/composables/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/helper/AnalyticsHelper/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/helper/AnalyticsHelper/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/i18n/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/i18n/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/routes/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/routes/dashboard/contacts/contactFilterItems/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/routes/dashboard/contacts/contactFilterItems/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/contacts/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/contacts/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/conversations/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/conversations/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/helpCenterArticles/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/helpCenterArticles/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/helpCenterCategories/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/helpCenterCategories/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/helpCenterPortals/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/helpCenterPortals/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/notifications/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/notifications/index.js"
+    },
+    {
+      "path": "app/javascript/dashboard/store/modules/teams/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/dashboard/store/modules/teams/index.js"
+    },
+    {
+      "path": "app/javascript/survey/i18n/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/survey/i18n/index.js"
+    },
+    {
+      "path": "app/javascript/survey/store/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/survey/store/index.js"
+    },
+    {
+      "path": "app/javascript/v3/store/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/v3/store/index.js"
+    },
+    {
+      "path": "app/javascript/v3/views/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/v3/views/index.js"
+    },
+    {
+      "path": "app/javascript/widget/i18n/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/widget/i18n/index.js"
+    },
+    {
+      "path": "app/javascript/widget/store/index.js",
+      "confidence": "inferred",
+      "evidence": "app/javascript/widget/store/index.js"
+    }
+  ],
+  "route_count": 0,
+  "model_count": 125,
+  "migration_count": 1,
+  "config_requirement_count": 9,
+  "build_deployment": [
+    ".devcontainer/Dockerfile",
+    ".devcontainer/docker-compose.yml",
+    ".github/workflows/auto-assign-pr.yml",
+    ".github/workflows/deploy_check.yml",
+    ".github/workflows/frontend-fe.yml",
+    ".github/workflows/ghsa-linear-sync.yml",
+    ".github/workflows/lint_pr.yml",
+    ".github/workflows/lock.yml",
+    ".github/workflows/logging_percentage_check.yml",
+    ".github/workflows/migration_version_check.yml",
+    ".github/workflows/nightly_installer.yml",
+    ".github/workflows/publish_codespace_image.yml",
+    ".github/workflows/publish_ee_docker.yml",
+    ".github/workflows/publish_foss_docker.yml",
+    ".github/workflows/run_foss_spec.yml",
+    ".github/workflows/run_mfa_spec.yml",
+    ".github/workflows/size-limit.yml",
+    ".github/workflows/stale.yml",
+    ".github/workflows/test_docker_build.yml",
+    "Makefile",
+    "docker-compose.yaml",
+    "docker/Dockerfile",
+    "package.json",
+    "tests/playwright/package.json"
+  ],
+  "coverage": {
+    "full": 1,
+    "partial": 1303,
+    "unsupported": 9014,
+    "parse_error": 0
+  }
+}
