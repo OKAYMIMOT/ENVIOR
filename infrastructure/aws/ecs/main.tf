@@ -245,7 +245,8 @@ resource "aws_iam_role" "github_actions_ecr" {
         StringLike = {
           "token.actions.githubusercontent.com:sub" = [
             "repo:OKAYMIMOT/envior:*",
-            "repo:OKAYMIMOT/ENVIOR:*"
+            "repo:OKAYMIMOT/ENVIOR:*",
+            "repo:OKAYMIMOT@330191932/envior@1486517959:*"
           ]
         }
       }
