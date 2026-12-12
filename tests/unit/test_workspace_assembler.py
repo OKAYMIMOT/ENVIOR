@@ -7,8 +7,13 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from workers.foundry.assembler import assemble_workspace, run_bounded_repair_loop
+from workers.foundry.assembler import (
+    assemble_workspace,
+    make_gateway_repair_fn,
+    run_bounded_repair_loop,
+)
 from workers.foundry.planner import build_composition_manifest
+from workers.intelligence.model_gateway import ModelGateway
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "apps" / "control-plane"))
 from app.main import app  # noqa: E402
@@ -66,3 +71,12 @@ def test_bounded_repair_loop_recovers_broken_test(tmp_path: Path) -> None:
     assert rep["attempts"] == 2
     assert rep["history"][0]["tests_passed"] is False
     assert rep["history"][1]["tests_passed"] is True
+
+
+def test_make_gateway_repair_fn_writes_diagnostic_log(tmp_path: Path) -> None:
+    gw = ModelGateway(remote_provider=lambda _p: "Suggested fix: update assertion.")
+    fn = make_gateway_repair_fn(tmp_path, gw)
+    fn(1, "AssertionError: 1 == 2")
+    log_file = tmp_path / "repair_attempt_1.md"
+    assert log_file.is_file()
+    assert "Suggested fix" in log_file.read_text(encoding="utf-8")

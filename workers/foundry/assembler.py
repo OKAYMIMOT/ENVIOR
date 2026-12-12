@@ -167,3 +167,22 @@ def run_bounded_repair_loop(
             }
         repair_fn(attempt, res["test_output"])
     return {"passed": False, "attempts": max_attempts, "history": history}
+
+
+def make_gateway_repair_fn(workspace_dir: Path, gateway: Any) -> Callable[[int, str], None]:
+    """Create a repair callback backed by ModelGateway (Ollama local / Gemini remote)."""
+
+    def _repair(attempt: int, test_output: str) -> None:
+        prompt = (
+            f"Attempt {attempt}: Diagnose and suggest a minimal fix for these pytest failures:\n"
+            f"{test_output[:4000]}"
+        )
+        res = gateway.invoke(task_type="repair", prompt=prompt, prefer_local=True)
+        log_path = workspace_dir / f"repair_attempt_{attempt}.md"
+        log_path.write_text(
+            f"# Repair Attempt {attempt} (provider={res.get('provider')})\n\n"
+            f"{res.get('output', '')}\n",
+            encoding="utf-8",
+        )
+
+    return _repair
