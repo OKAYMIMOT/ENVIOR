@@ -9,7 +9,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from workers.foundry.composer import compose_application
 from workers.foundry.planner_v2 import build_implementation_plan_v2
+from workers.foundry.source_resolver import ResolvedSourceBundle
 from workers.intelligence.durable_memory import DurableEngineeringMemory
 from workers.intelligence.learning_loop import retrieve_planning_lessons
 
@@ -78,10 +80,12 @@ def start_foundry_run(
         target_stack=target_stack,
         catalog=catalog,
     )
+    entities = plan.get("requirements_spec", {}).get("entities", [])
+    mem_query = str(entities[0]).lower() if entities else idea_prompt
     advisory = (
-        retrieve_planning_lessons(memory, query=idea_prompt, target_env=target_stack)
+        retrieve_planning_lessons(memory, query=mem_query, target_env=target_stack)
         if memory is not None
-        else {"query": idea_prompt, "recommended_solutions": [], "known_failed_approaches": []}
+        else {"query": mem_query, "recommended_solutions": [], "known_failed_approaches": []}
     )
 
     run: dict[str, Any] = {
@@ -97,4 +101,40 @@ def start_foundry_run(
         "post_run": None,
         "created_at": datetime.now(UTC).isoformat(),
     }
+    return store.save(run)
+
+
+def approve_and_assemble_run(
+    store: FoundryRunStore,
+    run_id: str,
+    *,
+    approved_by: str,
+    bundles: list[ResolvedSourceBundle],
+    output_root: Path,
+    app_module_code: str,
+    e2e_test_code: str,
+    migration_sql: str | None = None,
+) -> dict[str, Any]:
+    """Approve a planned run, assemble real multi-repo source, and verify in isolated sandbox."""
+    if not approved_by.strip():
+        raise ValueError("Explicit human approver is required before assembly.")
+    run = store.get(run_id)
+    if run["status"] != "planned_awaiting_approval":
+        raise ValueError(f"Run '{run_id}' is in status '{run['status']}', cannot approve.")
+
+    run["approved_by"] = approved_by.strip()
+    kwargs: dict[str, Any] = {
+        "project_name": run["project_name"],
+        "bundles": bundles,
+        "output_root": output_root,
+        "app_module_code": app_module_code,
+        "e2e_test_code": e2e_test_code,
+        "run_in_sandbox": True,
+    }
+    if migration_sql is not None:
+        kwargs["migration_sql"] = migration_sql
+
+    report = compose_application(**kwargs)
+    run["assembly"] = report
+    run["status"] = "assembled_verified" if report["tests_passed"] else "assembly_failed"
     return store.save(run)
