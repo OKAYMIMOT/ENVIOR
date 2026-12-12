@@ -4,15 +4,14 @@ function buildProjectSvg(_slug: string, name: string): string {
   if (name) {
     const letter = name.trim().charAt(0).toUpperCase() || "P";
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-      <rect width="32" height="32" rx="8" fill="#0f766e"/>
+      <rect width="32" height="32" rx="8" fill="#6b4226"/>
       <text x="16" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="18" fill="#ffffff">${letter}</text>
     </svg>`;
   }
-  // Default POC Lab emblem
+  // Default ENVIOR emblem (obsidian black & warm brown border)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
-    <rect width="32" height="32" rx="8" fill="url(#g)"/>
-    <text x="16" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="18" fill="#ffffff">E</text>
+    <rect width="32" height="32" rx="8" fill="#111111" stroke="#6b4226" stroke-width="2"/>
+    <text x="16" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="18" fill="#f7f5f2">E</text>
   </svg>`;
 }
 
