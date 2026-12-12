@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Section 9: First Real Application Demonstration — Modular Operations Workspace."""
 
 from __future__ import annotations
