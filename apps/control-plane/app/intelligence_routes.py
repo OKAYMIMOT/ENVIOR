@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from packages.common_models.rbac import Permission, Role
 from workers.intelligence.dna_analyzer import ANALYZER_VERSION, analyze_repository
+from workers.intelligence.repo_fetcher import staged_repo_clone, validate_git_url
 
 router = APIRouter(prefix="/api/v1", tags=["software-intelligence"])
 DbSession = Annotated[Session, Depends(get_db)]
@@ -54,7 +55,7 @@ class SoftwareDnaRecord(Base):
 
 class RepositoryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
-    local_path: str = Field(min_length=1, max_length=512)
+    local_path: str = Field(default="", max_length=512)
     source_url: str = Field(default="", max_length=512)
     commit_sha: str = Field(default="HEAD", max_length=64)
 
@@ -76,7 +77,16 @@ def _serialize_repo(repo: RepositoryRecord) -> dict[str, Any]:
 def register_repository(
     payload: RepositoryCreate, db: DbSession, _role: CreateRole
 ) -> dict[str, Any]:
-    """Register a repository with an immutable commit reference."""
+    """Register a repository with a local path or safe HTTPS source_url."""
+    if not payload.local_path and not payload.source_url:
+        raise HTTPException(
+            status_code=422, detail="Either local_path or source_url must be provided."
+        )
+    if payload.source_url and not payload.local_path:
+        try:
+            validate_git_url(payload.source_url)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     repo = RepositoryRecord(
         name=payload.name,
         source_url=payload.source_url,
@@ -134,13 +144,23 @@ def analyze_registered_repository(repo_id: str, db: DbSession, _role: CreateRole
         }
 
     try:
-        dna = analyze_repository(
-            Path(repo.local_path),
-            name=repo.name,
-            source_url=repo.source_url,
-            commit_sha=repo.commit_sha,
-        )
-    except ValueError as exc:
+        if repo.local_path:
+            dna = analyze_repository(
+                Path(repo.local_path),
+                name=repo.name,
+                source_url=repo.source_url,
+                commit_sha=repo.commit_sha,
+            )
+        else:
+            with staged_repo_clone(repo.source_url) as (cloned_dir, resolved_sha):
+                repo.commit_sha = resolved_sha
+                dna = analyze_repository(
+                    cloned_dir,
+                    name=repo.name,
+                    source_url=repo.source_url,
+                    commit_sha=resolved_sha,
+                )
+    except (ValueError, Exception) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     repo.license = str(dna["identity"]["license"])
