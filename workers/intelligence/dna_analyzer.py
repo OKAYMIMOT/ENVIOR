@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,39 @@ LANG_MAP = {
     ".rs": "Rust",
 }
 _HTTP_DECORATORS = {"get", "post", "put", "patch", "delete", "options", "head"}
+_JS_ROUTE_RE = re.compile(
+    r"\b(?:app|router|fastify)\.(get|post|put|patch|delete)\s*\(\s*['\"`]([^'\"`]+)['\"`]",
+    re.IGNORECASE,
+)
+_TS_MODEL_RE = re.compile(
+    r"^\s*(?:export\s+)?(?:interface|type|class)\s+([A-Z][A-Za-z0-9_]*)\b", re.MULTILINE
+)
+
+
+def _extract_js_ts(path: Path, rel: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    routes: list[dict[str, Any]] = []
+    models: list[dict[str, Any]] = []
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    for m in _JS_ROUTE_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        routes.append(
+            {
+                "method": m.group(1).upper(),
+                "path": m.group(2),
+                "handler": "js-route",
+                "evidence": f"{rel}:{line}",
+            }
+        )
+    for m in _TS_MODEL_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        models.append(
+            {
+                "name": m.group(1),
+                "bases": ["ts-type"],
+                "evidence": f"{rel}:{line}",
+            }
+        )
+    return routes, models
 
 
 def _detect_spdx_license(path: Path) -> str:
@@ -161,12 +195,22 @@ def analyze_repository(
         if path.name.lower().startswith("license"):
             license_file = rel
             license_spdx = _detect_spdx_license(path)
-        if "tests" in rel_parts or path.name.startswith("test_"):
+        if (
+            "tests" in rel_parts
+            or "__tests__" in rel_parts
+            or path.name.startswith("test_")
+            or ".test." in path.name
+            or ".spec." in path.name
+        ):
             test_files.append(rel)
         if path.name.endswith("_routes.py") or path.name == "main.py":
             api_files.append(rel)
         if path.suffix == ".py" and "tests" not in rel_parts:
             r, m = _extract_python_ast(path, rel)
+            ast_routes.extend(r)
+            ast_models.extend(m)
+        elif path.suffix.lower() in {".js", ".jsx", ".ts", ".tsx"} and ".test." not in path.name:
+            r, m = _extract_js_ts(path, rel)
             ast_routes.extend(r)
             ast_models.extend(m)
 

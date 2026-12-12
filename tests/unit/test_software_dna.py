@@ -90,3 +90,19 @@ def test_repo_register_analyze_cache_and_inspect(tmp_path: Path) -> None:
     dna_resp = client.get(f"/api/v1/software-dna/{repo_id}")
     assert dna_resp.status_code == 200
     assert dna_resp.json()["commit_sha"] == "deadbeef1234"
+
+
+def test_js_ts_dna_extraction(tmp_path: Path) -> None:
+    from workers.intelligence.dna_analyzer import analyze_repository
+
+    (tmp_path / "server.ts").write_text(
+        "export interface Film { id: string; }\napp.get('/api/films', () => {});\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "app.test.ts").write_text("test('ok', () => {});\n", encoding="utf-8")
+
+    dna = analyze_repository(tmp_path, name="js-sample")
+    assert "TypeScript" in dna["technology"]["languages"]
+    assert dna["interfaces"]["routes"][0]["path"] == "/api/films"
+    assert dna["data"]["models"][0]["name"] == "Film"
+    assert dna["quality"]["test_file_count"] == 1
