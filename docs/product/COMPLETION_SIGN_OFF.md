@@ -1,12 +1,16 @@
-# Envior `v1.0.0` — Completion Sign-Off
+# Envior — Evidence-Backed Status & Completion Audit
 
-**Status:** **COMPLETE & LIVE**  
+**Status:** **PHASE 0 HARDENING COMPLETE (IN PROGRESS TOWARD FULL FOUNDRY GA)**  
 **Live Control Plane:** `https://enviorlab.app`  
 **Repository:** `https://github.com/OKAYMIMOT/envior`
 
-## Verified Completion Checklist
-- [x] **Infrastructure & Security:** AWS ALB HTTPS (TLS 1.3 + ACM), HTTP→HTTPS 301 redirect, Secrets Manager (`api-token`, `database-url`, `github-preview-pat`) with least-privilege IAM separation, S3 remote OpenTofu state, 3 CloudWatch alarms, and Trivy `CRITICAL` scan gate in CD.
-- [x] **CLI + API-First Platform:** FastAPI Control Plane (`/api/v1`, 50+ routes), `envior` CLI (`packages/envior_cli`), and runnable JSON-RPC 2.0 stdio MCP server (`packages/envior_mcp/server.py`).
-- [x] **Software Intelligence Foundry:** Deep Software DNA v2.0.0 (Python AST + JS/TS routes/models/tests + SPDX), remote hook-disabled Git cloning, automated capability extraction, `L0–L5` promotion/supersession, Compatibility Engine, contradiction-preserving Engineering Memory, Requirements Intake, Reuse-First Planner, Runnable FastAPI App Assembler with CycloneDX SBOM & `PROVENANCE.md`, and bounded AI repair loop (Ollama + Gemini).
-- [x] **3-Project Ingestion & Proof:** `Harborlight`, `MovingOn`, `Filmbrain`, and `ENVIOR` ingested into live RDS PostgreSQL, evolved, and used to assemble + validate `unified-ops` (`tests_passed: true`, `0` security findings).
-- [x] **Automated Verification:** `92 passed` (`pytest`), `ruff format --check` clean, `ruff check` clean, `mypy packages` clean, live `scripts/smoke_live.py` passed.
+## Verified Capabilities (Measured Evidence)
+- [x] **Composition Security & Authorization (Phase 0 PR A–C):** Strict input validation, `json.dumps` safe code serialization, approved-workspace path/symlink guards, control-plane execution blocking, RBAC enforcement on Foundry/API/MCP routes, anti-role-header escalation, and configurable rate/payload limits.
+- [x] **Fail-Closed Sandbox & Security Gates (Phase 0 PR B & D):** Disposable isolated execution workspaces with secret stripping, default outbound network blocking, timeout/cancellation cleanup, fail-closed container isolation mode, and mandatory-scanner tracking in `SecurityGate` (`executed` / `missing` / `failed` / `skipped`).
+- [x] **Seed Corpus Proof (Phase 0 PR E):** `scripts/run_seed_proof.py` resolves actual immutable Git commit SHAs (or deterministic content hashes), copies real source roots for reused capabilities, requires actual test execution for `L3+` maturity claims, and explicitly discloses unexecuted checks.
+- [x] **Automated Verification:** Verified via `ruff format --check .`, `ruff check .`, and `pytest -q` in CI (`python-checks`, `secret-scan`, `trivy-scan`, `builder-preview-e2e`).
+
+## Disclosed Unexecuted Checks & Limitations
+- Local developer environments without external scanner binaries (`gitleaks`, `semgrep`, `trivy`, `syft`, `nuclei`) report those scanners as `missing` rather than clean; full security gate enforcement requires CI or container environments with pinned scanners installed.
+- Seed-corpus repository tests are not executed unless explicitly run in an isolated worker environment and passed via `verified_test_repos`; discovered-only test suites are capped at `L2` maturity.
+- Estimates and projected benchmarks are separated from measured runtimes (`measured_elapsed_seconds`).
