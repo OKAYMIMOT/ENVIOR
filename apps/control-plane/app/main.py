@@ -161,6 +161,115 @@ def root_redirect() -> RedirectResponse:
     return RedirectResponse(url="/docs")
 
 
+@app.get("/overview", include_in_schema=False)
+def overview_dashboard_ui() -> HTMLResponse:
+    """Serve the Envior Software Foundry Overview HTML dashboard."""
+    html = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <title>Envior — Software Foundry Overview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #11100f; color: #f7f5f2; font-family: Inter, system-ui, sans-serif; min-height: 100vh; }
+    header {
+      height: 58px; background: #161412; border-bottom: 1px solid #2e2925;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .logo {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, #2a2420, #b07d56); border: 1px solid #8c6d46;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800;
+    }
+    .pill {
+      background: rgba(176,125,86,0.16); color: #c6956e; border: 1px solid rgba(176,125,86,0.3);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      background: #282320; color: #f7f5f2; border: 1px solid #443d37;
+      padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn.primary { background: #b07d56; color: #11100f; border-color: #b07d56; }
+    main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+    h1 { font-size: 22px; margin-bottom: 6px; }
+    .sub { color: #b8b0a7; font-size: 13.5px; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .card {
+      background: #1b1917; border: 1px solid #2e2925; border-radius: 10px; padding: 16px;
+    }
+    .card h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #b8b0a7; margin-bottom: 8px; }
+    .metric { font-size: 26px; font-weight: 700; color: #f7f5f2; }
+    .meta { font-size: 12px; color: #857d75; margin-top: 4px; }
+    .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    pre {
+      background: #11100f; border: 1px solid #2e2925; border-radius: 8px; padding: 12px;
+      color: #c6956e; font-size: 12px; overflow-x: auto; margin-top: 8px; max-height: 180px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">E</span>
+      <span>ENVIOR · Software Foundry Overview</span>
+      <span id="status-pill" class="pill">Connecting…</span>
+    </div>
+    <div class="actions">
+      <a class="btn" href="/api/v1/telemetry/dashboard" target="_blank">Raw JSON</a>
+      <a class="btn primary" href="/docs">Control Plane API</a>
+    </div>
+  </header>
+  <main>
+    <h1>Software Intelligence Foundry</h1>
+    <p class="sub" id="updated-at">Live truthful telemetry from /api/v1/telemetry/dashboard (zero fabricated data).</p>
+    <div class="grid" id="kpi-grid"></div>
+    <div class="sections" id="section-grid"></div>
+  </main>
+  <script>
+    async function load() {
+      const pill = document.getElementById("status-pill");
+      try {
+        const [h, t] = await Promise.all([
+          fetch("/health").then(r => r.json()),
+          fetch("/api/v1/telemetry/dashboard").then(r => r.json()),
+        ]);
+        pill.textContent = h.status === "ok" ? "Platform online" : "Degraded";
+        document.getElementById("updated-at").textContent =
+          "Truthful live telemetry · generated " + t.generated_at + " · fabricated_data=" + t.fabricated_data;
+        const ov = t.sections.overview;
+        const kpis = [
+          ["System Status", ov.status, "Live control plane"],
+          ["Repositories", ov.repository_count, "Immutable snapshots"],
+          ["Capabilities", ov.capability_count, "Canonical catalog"],
+          ["Compositions", ov.composition_count, "Verified builds"],
+          ["Active Runs", ov.active_agent_runs, "Agent / Foundry jobs"],
+          ["Auth Mode", t.sections.settings.auth_mode || "dev", "Sandbox container=" + t.sections.settings.sandbox_require_container],
+        ];
+        document.getElementById("kpi-grid").innerHTML = kpis.map(([k,v,m]) =>
+          `<div class="card"><h3>${k}</h3><div class="metric">${v}</div><div class="meta">${m}</div></div>`
+        ).join("");
+        document.getElementById("section-grid").innerHTML = Object.entries(t.sections).map(([name, val]) =>
+          `<div class="card"><h3>${name.replace("_"," ")}</h3><pre>${JSON.stringify(val, null, 2)}</pre></div>`
+        ).join("");
+      } catch (e) {
+        pill.textContent = "Offline";
+      }
+    }
+    load();
+    setInterval(load, 10000);
+  </script>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
+
+
 @app.get("/favicon.svg", include_in_schema=False)
 def favicon_svg() -> Response:
     """Serve the Envior SVG brand favicon."""
