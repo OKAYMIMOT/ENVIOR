@@ -78,7 +78,8 @@ def require_permission(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid API token.",
                 )
-            role_value = x_user_role or Role.PLATFORM_ADMIN.value
+            # Never allow X-User-Role header to escalate privileges in token mode.
+            role_value = os.getenv("ENVIOR_API_TOKEN_ROLE", Role.PLATFORM_ADMIN.value)
         elif auth_mode in {"jwt", "oidc"} or (
             authorization and authorization.startswith("Bearer ")
         ):
@@ -125,3 +126,25 @@ def require_permission(
         return role
 
     return _dependency
+
+
+def authorize_project_access(
+    role: Role,
+    permission: Permission,
+    *,
+    actor_id: str | None,
+    project_owner_id: str | None,
+    member_ids: set[str] | None = None,
+) -> None:
+    """Enforce cross-user and cross-project resource ownership boundaries."""
+    is_member = bool(
+        actor_id
+        and (actor_id == project_owner_id or (member_ids is not None and actor_id in member_ids))
+    )
+    if not has_permission(role, permission, is_project_member=is_member):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Role '{role.value}' is not authorized for '{permission.value}' on this project."
+            ),
+        )
