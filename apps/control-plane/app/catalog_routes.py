@@ -20,7 +20,8 @@ from workers.provisioning.catalog import (
 )
 from workers.provisioning.recipes import BUILTIN_RECIPES, resolve_recipes
 
-router = APIRouter(prefix="/api/v1/catalog", tags=["reusable-catalog"])
+router = APIRouter(prefix="/api/v1/catalog", tags=["reusable-catalog (deprecated)"])
+CANONICAL_CATALOG_PREFIX = "/api/v1/capabilities"
 CreateRole = Annotated[Role, Depends(require_permission(Permission.PROJECT_CREATE))]
 
 _CATALOG: dict[str, ReusableComponent] = {}
