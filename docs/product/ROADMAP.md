@@ -51,8 +51,15 @@ Envior is evolving into a **security-first, evidence-backed Software Intelligenc
 | **PR R** | [#87](https://github.com/OKAYMIMOT/envior/pull/87) | Planner v2 (catalog retrieval, 15-dimension compatibility checks, reuse vs new development, complexity estimates, human approval checkpoints) | Completed & Merged |
 | **PR S** | [#88](https://github.com/OKAYMIMOT/envior/pull/88) | Complete multi-repo application composition (real reused modules from 2+ independent repos, migrations, auth, E2E workflow tests executed in isolated sandbox) | Completed & Merged |
 
+### Phase 4 — Engineering Memory and Continuous Improvement *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR T** | [#89](https://github.com/OKAYMIMOT/envior/pull/89) | Durable SQLite-backed engineering memory (`DurableEngineeringMemory`, separate from capability catalog, mandatory `evidence_refs`, persists across restarts) | Completed & Merged |
+| **PR U** | [#90](https://github.com/OKAYMIMOT/envior/pull/90) | Verified learning loop (`ingest_completed_run`, `retrieve_planning_lessons`, excludes failed attempts from recommendations, supports supersession) | Completed & Merged |
+| **PR V** | [#91](https://github.com/OKAYMIMOT/envior/pull/91) | Capability promotion workflow (isolated tests + security + license + provenance + human approval required; supports deprecation and revocation) | Completed & Merged |
+
 ### Next Phases
-- **Phase 4+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
+- **Phase 5+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
 
 ---
 
