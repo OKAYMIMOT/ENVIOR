@@ -1,0 +1,177 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_2355978f6f1f07b1d10ce72e",
+  "commit_sha": "026074efed3853cfa12cd1b35a496c351e46ddba",
+  "module_count": 8307,
+  "dependency_edge_count": 50819,
+  "entrypoint_count": 290,
+  "entrypoints": [
+    {
+      "path": "RELEASING/verify_release.py",
+      "confidence": "observed",
+      "evidence": "RELEASING/verify_release.py"
+    },
+    {
+      "path": "docs/scripts/extract_custom_errors.py",
+      "confidence": "observed",
+      "evidence": "docs/scripts/extract_custom_errors.py"
+    },
+    {
+      "path": "docs/scripts/fix-openapi-spec.py",
+      "confidence": "observed",
+      "evidence": "docs/scripts/fix-openapi-spec.py"
+    },
+    {
+      "path": "docs/src/components/databases/index.ts",
+      "confidence": "inferred",
+      "evidence": "docs/src/components/databases/index.ts"
+    },
+    {
+      "path": "docs/src/components/ui-components/index.ts",
+      "confidence": "inferred",
+      "evidence": "docs/src/components/ui-components/index.ts"
+    },
+    {
+      "path": "docs/src/theme/DocVersionBadge/index.js",
+      "confidence": "inferred",
+      "evidence": "docs/src/theme/DocVersionBadge/index.js"
+    },
+    {
+      "path": "scripts/benchmark_migration.py",
+      "confidence": "observed",
+      "evidence": "scripts/benchmark_migration.py"
+    },
+    {
+      "path": "scripts/cancel_github_workflows.py",
+      "confidence": "observed",
+      "evidence": "scripts/cancel_github_workflows.py"
+    },
+    {
+      "path": "scripts/change_detector.py",
+      "confidence": "observed",
+      "evidence": "scripts/change_detector.py"
+    },
+    {
+      "path": "scripts/check-env.py",
+      "confidence": "observed",
+      "evidence": "scripts/check-env.py"
+    },
+    {
+      "path": "scripts/docker_release_target.py",
+      "confidence": "observed",
+      "evidence": "scripts/docker_release_target.py"
+    },
+    {
+      "path": "scripts/extract_feature_flags.py",
+      "confidence": "observed",
+      "evidence": "scripts/extract_feature_flags.py"
+    },
+    {
+      "path": "scripts/pre_commit_dependency_needs.py",
+      "confidence": "observed",
+      "evidence": "scripts/pre_commit_dependency_needs.py"
+    },
+    {
+      "path": "scripts/sip_steward.py",
+      "confidence": "observed",
+      "evidence": "scripts/sip_steward.py"
+    },
+    {
+      "path": "scripts/canvas/generate_grid_cases.py",
+      "confidence": "observed",
+      "evidence": "scripts/canvas/generate_grid_cases.py"
+    },
+    {
+      "path": "scripts/erd/erd.py",
+      "confidence": "observed",
+      "evidence": "scripts/erd/erd.py"
+    },
+    {
+      "path": "scripts/translations/apply_do_not_translate.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/apply_do_not_translate.py"
+    },
+    {
+      "path": "scripts/translations/backfill_po.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/backfill_po.py"
+    },
+    {
+      "path": "scripts/translations/build_translation_index.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/build_translation_index.py"
+    },
+    {
+      "path": "scripts/translations/check_do_not_translate.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/check_do_not_translate.py"
+    },
+    {
+      "path": "scripts/translations/check_pot_drift.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/check_pot_drift.py"
+    },
+    {
+      "path": "scripts/translations/check_translation_regression.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/check_translation_regression.py"
+    },
+    {
+      "path": "scripts/translations/literal_percent.py",
+      "confidence": "observed",
+      "evidence": "scripts/translations/literal_percent.py"
+    },
+    {
+      "path": "superset/app.py",
+      "confidence": "inferred",
+      "evidence": "superset/app.py"
+    },
+    {
+      "path": "superset/cli/main.py",
+      "confidence": "inferred",
+      "evidence": "superset/cli/main.py"
+    }
+  ],
+  "route_count": 255,
+  "model_count": 5122,
+  "migration_count": 506,
+  "config_requirement_count": 129,
+  "build_deployment": [
+    ".devcontainer/Dockerfile",
+    ".github/tools/claude-code/package.json",
+    ".github/workflows/asf-allowlist-check.yml",
+    ".github/workflows/backfill-translations.yml",
+    ".github/workflows/bashlib.sh",
+    ".github/workflows/caches.js",
+    ".github/workflows/check-db-migration-confict.yml",
+    ".github/workflows/check-openapi-spec-drift.yml",
+    ".github/workflows/check-python-deps.yml",
+    ".github/workflows/chromatic.yml",
+    ".github/workflows/codeql-analysis.yml",
+    ".github/workflows/dependabot-auto-approve.yml",
+    ".github/workflows/dependency-review.yml",
+    ".github/workflows/docker.yml",
+    ".github/workflows/embedded-sdk-release.yml",
+    ".github/workflows/embedded-sdk-test.yml",
+    ".github/workflows/enforce-single-migration-head.yml",
+    ".github/workflows/frontend-bundle-size-nightly.yml",
+    ".github/workflows/generate-FOSSA-report.yml",
+    ".github/workflows/github-action-validator.yml",
+    ".github/workflows/hold-label-ci-gate.yml",
+    ".github/workflows/issue-creation.yml",
+    ".github/workflows/label-merge-conflicts.yml",
+    ".github/workflows/mirror-service-images.yml",
+    ".github/workflows/pr-lint.yml",
+    ".github/workflows/pre-commit.yml",
+    ".github/workflows/python-nightly-canary.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/scripts/check-branch-freshness.sh",
+    ".github/workflows/scripts/check-branch-freshness.test.sh"
+  ],
+  "coverage": {
+    "full": 3547,
+    "partial": 4760,
+    "unsupported": 4142,
+    "parse_error": 0
+  }
+}

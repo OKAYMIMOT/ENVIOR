@@ -1,0 +1,26 @@
+{
+  "snapshot_id": "snap_2355978f6f1f07b1d10ce72e",
+  "repo_url": "https://github.com/apache/superset",
+  "commit_sha": "026074efed3853cfa12cd1b35a496c351e46ddba",
+  "content_sha256": "f812452a2d5348a1d274dae6a1ec82d4ceb1e156c2cc4d1e84e4949a0bf8df22",
+  "file_count": 12449,
+  "excluded_count": 5,
+  "licenses": [
+    {
+      "path": "LICENSE.txt",
+      "spdx_id": "Apache-2.0"
+    },
+    {
+      "path": "NOTICE",
+      "spdx_id": "detected"
+    },
+    {
+      "path": "superset-core/LICENSE.txt",
+      "spdx_id": "Apache-2.0"
+    },
+    {
+      "path": "superset-extensions-cli/LICENSE.txt",
+      "spdx_id": "Apache-2.0"
+    }
+  ]
+}
