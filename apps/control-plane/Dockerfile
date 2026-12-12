@@ -4,9 +4,10 @@ WORKDIR /app
 
 RUN apt-get update && \
     apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends git && \
     rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY packages ./packages
 COPY workers ./workers
 COPY apps/control-plane ./apps/control-plane

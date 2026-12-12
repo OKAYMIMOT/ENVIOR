@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class TestJobRequest:
+    __test__ = False
     """Input payload for a testing worker job."""
 
     environment_id: str
@@ -26,6 +27,7 @@ class TestJobResult:
 
 
 class TestingRunner:
+    __test__ = False
     """Runs validation/smoke suites against an environment."""
 
     def __init__(self, dry_run: bool = True) -> None:
