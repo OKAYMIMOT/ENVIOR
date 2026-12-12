@@ -19,6 +19,10 @@ ALLOWED_TOOLS = {
 }
 
 
+def _default_requester(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    return api_request(method, path, body)
+
+
 class EnviorMcpAdapter:
     """Thin MCP tool dispatcher; never duplicates business logic or exposes host shell."""
 
@@ -26,7 +30,9 @@ class EnviorMcpAdapter:
         self,
         requester: Callable[[str, str, dict[str, Any] | None], Any] | None = None,
     ) -> None:
-        self._req = requester or (lambda m, p, b=None: api_request(m, p, b))
+        self._req: Callable[[str, str, dict[str, Any] | None], Any] = (
+            requester or _default_requester
+        )
 
     def call_tool(self, tool_name: str, arguments: dict[str, Any] | None = None) -> Any:
         if tool_name not in ALLOWED_TOOLS:
