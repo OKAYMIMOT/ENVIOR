@@ -145,6 +145,8 @@ def build_parser() -> argparse.ArgumentParser:
     repo_add.add_argument("--commit-sha", default="HEAD")
     repo_an = repo_sub.add_parser("analyze", help="Analyze a repository into Software DNA")
     repo_an.add_argument("repo_id")
+    repo_ex = repo_sub.add_parser("extract", help="Extract capabilities from Software DNA")
+    repo_ex.add_argument("repo_id")
 
     dna_p = sub.add_parser("dna", help="Inspect persisted Software DNA")
     dna_sub = dna_p.add_subparsers(dest="dna_cmd", required=True)
@@ -162,6 +164,21 @@ def build_parser() -> argparse.ArgumentParser:
     mem_sub = mem_p.add_subparsers(dest="mem_cmd", required=True)
     mem_s = mem_sub.add_parser("search", help="Search memory records")
     mem_s.add_argument("--q", default="")
+
+    intake_p = sub.add_parser(
+        "intake", help="Parse natural-language request into Requirements Spec"
+    )
+    intake_p.add_argument("project_name")
+    intake_p.add_argument("prompt")
+
+    plan_p = sub.add_parser("plan", help="Generate a reuse-first Composition Manifest")
+    plan_p.add_argument("project_name")
+    plan_p.add_argument("requirements")
+    plan_p.add_argument("--language", default="python")
+
+    evo_p = sub.add_parser("evolution", help="Generate a safe evolution plan for an existing repo")
+    evo_p.add_argument("project_name")
+    evo_p.add_argument("repo_path")
 
     return parser
 
@@ -241,8 +258,12 @@ def main(argv: list[str] | None = None) -> int:
                 },
                 config=cfg,
             )
-        else:
+        elif args.repo_cmd == "analyze":
             res = api_request("POST", f"/api/v1/repositories/{args.repo_id}/analyze", config=cfg)
+        else:
+            res = api_request(
+                "POST", f"/api/v1/repositories/{args.repo_id}/extract-capabilities", config=cfg
+            )
     elif args.command == "dna":
         res = api_request("GET", f"/api/v1/software-dna/{args.repo_id}", config=cfg)
     elif args.command == "capability":
@@ -252,6 +273,32 @@ def main(argv: list[str] | None = None) -> int:
             res = api_request("GET", f"/api/v1/capabilities/{args.cap_id}", config=cfg)
     elif args.command == "memory":
         res = api_request("GET", f"/api/v1/engineering-memory?q={args.q}", config=cfg)
+    elif args.command == "intake":
+        res = api_request(
+            "POST",
+            "/api/v1/compositions/intake",
+            {"project_name": args.project_name, "prompt": args.prompt},
+            config=cfg,
+        )
+    elif args.command == "plan":
+        res = api_request(
+            "POST",
+            "/api/v1/compositions/plan",
+            {
+                "project_name": args.project_name,
+                "requirements": args.requirements,
+                "target_stack": {"language": args.language},
+                "candidates": [],
+            },
+            config=cfg,
+        )
+    elif args.command == "evolution":
+        res = api_request(
+            "POST",
+            "/api/v1/compositions/evolution/plan",
+            {"project_name": args.project_name, "repo_path": args.repo_path},
+            config=cfg,
+        )
     else:
         return 1
 
