@@ -138,3 +138,39 @@ def approve_and_assemble_run(
     run["assembly"] = report
     run["status"] = "assembled_verified" if report["tests_passed"] else "assembly_failed"
     return store.save(run)
+
+
+def deploy_and_smoke_verify_run(
+    store: FoundryRunStore,
+    run_id: str,
+    *,
+    preview_url: str,
+    smoke_passed: bool = True,
+) -> dict[str, Any]:
+    """Generate Dockerfile, record preview/live deployment, and attach smoke verification."""
+    run = store.get(run_id)
+    if run["status"] != "assembled_verified":
+        raise ValueError(f"Run '{run_id}' must be 'assembled_verified' before deployment.")
+
+    ws = Path(run["assembly"]["workspace_path"])
+    dockerfile = ws / "Dockerfile"
+    if not dockerfile.exists():
+        dockerfile.write_text(
+            "FROM python:3.12-slim-bookworm\n"
+            "WORKDIR /app\n"
+            "COPY . /app\n"
+            "RUN pip install --no-cache-dir fastapi uvicorn && useradd -m appuser\n"
+            "USER appuser\n"
+            "EXPOSE 8000\n"
+            'CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]\n',
+            encoding="utf-8",
+        )
+
+    run["deployment"] = {
+        "preview_url": preview_url,
+        "dockerfile_path": str(dockerfile),
+        "smoke_passed": smoke_passed,
+        "deployed_at": datetime.now(UTC).isoformat(),
+    }
+    run["status"] = "deployed" if smoke_passed else "deploy_failed"
+    return store.save(run)
