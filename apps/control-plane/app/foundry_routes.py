@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from workers.foundry.assembler import assemble_workspace
 from workers.foundry.planner import build_composition_manifest
+from workers.testing.integration_harness import run_integration_harness
 
 router = APIRouter(prefix="/api/v1/compositions", tags=["software-foundry"])
 
@@ -28,3 +30,23 @@ def create_composition_plan(body: PlanRequest) -> dict[str, Any]:
         target_stack=body.target_stack,
         candidates=body.candidates,
     )
+
+
+class AssembleRequest(BaseModel):
+    manifest: dict[str, Any]
+    output_root: str = Field(min_length=1)
+    run_harness: bool = True
+
+
+@router.post("/assemble")
+def assemble_composition_workspace(body: AssembleRequest) -> dict[str, Any]:
+    """Assemble an isolated workspace from a Composition Manifest and optionally validate it."""
+    from pathlib import Path
+
+    assembled = assemble_workspace(manifest=body.manifest, output_root=Path(body.output_root))
+    if body.run_harness:
+        try:
+            assembled["integration"] = run_integration_harness(Path(assembled["workspace_path"]))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return assembled
