@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
+from workers.foundry.assembler import validate_project_name
 from workers.intelligence.compatibility import evaluate_compatibility
 
 _OUTCOME_TO_MODE = {
@@ -25,6 +26,7 @@ def build_composition_manifest(
     candidates: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Evaluate candidates and emit an auditable, reuse-first Composition Manifest v1.0."""
+    project_name = validate_project_name(project_name)
     decisions: list[dict[str, Any]] = []
     selected: list[dict[str, Any]] = []
     adapters: list[str] = []
