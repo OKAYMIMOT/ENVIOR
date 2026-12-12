@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from workers.foundry.assembler import assemble_workspace
 from workers.foundry.evolution import plan_project_evolution
+from workers.foundry.intake import parse_requirements
 from workers.foundry.planner import build_composition_manifest
 from workers.testing.integration_harness import run_integration_harness
 
@@ -67,3 +68,14 @@ def create_evolution_plan(body: EvolutionRequest) -> dict[str, Any]:
         return plan_project_evolution(Path(body.repo_path), project_name=body.project_name)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class IntakeRequest(BaseModel):
+    project_name: str = Field(min_length=2, max_length=128)
+    prompt: str = Field(min_length=5)
+
+
+@router.post("/intake")
+def intake_requirements(body: IntakeRequest) -> dict[str, Any]:
+    """Convert a natural-language application request into a structured Requirements Spec."""
+    return parse_requirements(body.project_name, body.prompt)
