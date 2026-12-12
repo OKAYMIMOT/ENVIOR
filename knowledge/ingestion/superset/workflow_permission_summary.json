@@ -1,0 +1,263 @@
+{
+  "snapshot_id": "snap_937e2a9f9be3a75373d6e08f",
+  "commit_sha": "026074efed3853cfa12cd1b35a496c351e46ddba",
+  "state_transition_count": 238,
+  "sample_state_transitions": [
+    {
+      "target_state": "pending",
+      "confidence": "observed",
+      "evidence": "superset/commands/deletion_retention/audit.py:514"
+    },
+    {
+      "target_state": "pending",
+      "confidence": "observed",
+      "evidence": "superset/dashboards/api.py:2274"
+    },
+    {
+      "target_state": "pending",
+      "confidence": "observed",
+      "evidence": "superset/dashboards/api.py:2295"
+    },
+    {
+      "target_state": "QUEUED",
+      "confidence": "observed",
+      "evidence": "superset/db_engine_specs/trino.py:536"
+    },
+    {
+      "target_state": "CA",
+      "confidence": "observed",
+      "evidence": "superset/examples/birth_names.py:475"
+    },
+    {
+      "target_state": "CA",
+      "confidence": "observed",
+      "evidence": "superset/examples/birth_names.py:496"
+    },
+    {
+      "target_state": "CA",
+      "confidence": "observed",
+      "evidence": "superset/examples/birth_names.py:508"
+    },
+    {
+      "target_state": "CA",
+      "confidence": "observed",
+      "evidence": "superset/examples/birth_names.py:532"
+    },
+    {
+      "target_state": "unsupported",
+      "confidence": "observed",
+      "evidence": "superset/mcp_service/dashboard/filter_values.py:1333"
+    },
+    {
+      "target_state": "healthy",
+      "confidence": "observed",
+      "evidence": "superset/mcp_service/system/tool/health_check.py:82"
+    },
+    {
+      "target_state": "error",
+      "confidence": "observed",
+      "evidence": "superset/mcp_service/system/tool/health_check.py:98"
+    },
+    {
+      "target_state": "truncated",
+      "confidence": "observed",
+      "evidence": "superset/mcp_service/utils/response_size_utils.py:1039"
+    },
+    {
+      "target_state": "success",
+      "confidence": "observed",
+      "evidence": "superset/sql/execution/executor.py:1142"
+    },
+    {
+      "target_state": "failed",
+      "confidence": "observed",
+      "evidence": "superset/sql/execution/executor.py:1763"
+    },
+    {
+      "target_state": "FAILURE",
+      "confidence": "observed",
+      "evidence": "superset/tasks/scheduler.py:205"
+    },
+    {
+      "target_state": "FAILURE",
+      "confidence": "observed",
+      "evidence": "superset/tasks/scheduler.py:211"
+    },
+    {
+      "target_state": "FAILURE",
+      "confidence": "observed",
+      "evidence": "superset/tasks/scheduler.py:221"
+    },
+    {
+      "target_state": "FAILURE",
+      "confidence": "observed",
+      "evidence": "superset/tasks/scheduler.py:230"
+    },
+    {
+      "target_state": "spinner_mounted",
+      "confidence": "observed",
+      "evidence": "superset/utils/screenshot_utils.py:467"
+    },
+    {
+      "target_state": "waiting_on_database",
+      "confidence": "observed",
+      "evidence": "superset/utils/screenshot_utils.py:469"
+    },
+    {
+      "target_state": "mounted_unpainted",
+      "confidence": "observed",
+      "evidence": "superset/utils/screenshot_utils.py:471"
+    },
+    {
+      "target_state": "ag_grid_unpainted",
+      "confidence": "observed",
+      "evidence": "superset/utils/screenshot_utils.py:473"
+    },
+    {
+      "target_state": "nothing_mounted",
+      "confidence": "observed",
+      "evidence": "superset/utils/screenshot_utils.py:475"
+    },
+    {
+      "target_state": "visible",
+      "confidence": "observed",
+      "evidence": "superset/utils/webdriver.py:298"
+    },
+    {
+      "target_state": "detached",
+      "confidence": "observed",
+      "evidence": "superset/utils/webdriver.py:311"
+    }
+  ],
+  "event_job_count": 1190,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docker/pythonpath_dev/superset_config.py:98"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docker/pythonpath_dev/superset_config.py:102"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docker/pythonpath_dev/superset_config.py:109"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1035"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1036"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1365"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1366"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1390"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1391"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1396"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1397"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1402"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1403"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1408"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1409"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1414"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.js:1415"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1016"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1017"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1337"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1338"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1362"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1363"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1368"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "docs/developer_docs_versioned_docs/version-6.1.0/api/sidebar.ts:1369"
+    }
+  ],
+  "auth_boundary_count": 2,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 201
+}
