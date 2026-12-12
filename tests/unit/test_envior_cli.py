@@ -79,3 +79,11 @@ def test_api_token_auth_mode(monkeypatch: pytest.MonkeyPatch) -> None:
         json={"slug": "tok-valid-cli", "name": "Valid CLI", "owner_team": "sec"},
     )
     assert r3.status_code in (201, 409)
+
+    # Valid token without X-User-Role defaults to platform_admin -> succeeds
+    r4 = client.post(
+        "/api/v1/projects",
+        headers={"Authorization": "Bearer super-secret-cli-token"},
+        json={"slug": "tok-valid-default-role", "name": "Valid Default Role", "owner_team": "sec"},
+    )
+    assert r4.status_code in (201, 409)

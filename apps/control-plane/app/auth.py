@@ -48,11 +48,11 @@ def require_permission(
     """Return a FastAPI dependency that enforces the given RBAC permission."""
 
     def _dependency(
-        x_user_role: str = Header(default=Role.DEVELOPER.value),
+        x_user_role: str | None = Header(default=None),
         authorization: str | None = Header(default=None),
     ) -> Role:
         auth_mode = os.getenv("ENVIOR_AUTH_MODE", "dev")
-        role_value = x_user_role
+        role_value = x_user_role or Role.DEVELOPER.value
         if auth_mode == "token":
             expected_token = os.getenv("ENVIOR_API_TOKEN", "")
             if not expected_token:
