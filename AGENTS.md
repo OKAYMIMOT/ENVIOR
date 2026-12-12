@@ -24,3 +24,9 @@ Follow [docs/product/ROADMAP.md](docs/product/ROADMAP.md) in dependency order (P
 3. Update the checklist in `docs/product/ROADMAP.md` with exact evidence, open a PR against `main`, and merge once checks pass.
 4. Automatically continue to the next PR/task in `docs/product/ROADMAP.md` without stopping unless blocked by a required human approval (destructive actions, billable cloud resources, or credentials).
 
+
+## Model Policy (Mandatory)
+- **Planning / Architecture:** `gemini-neon-low` (Gemini Neon Low) ONLY.
+- **Task Execution / Coding / Repair:** `gemini-hydrogen-low` (Gemini Hydrogen Low) ONLY.
+- **Local Intelligence:** Local Ollama models ONLY.
+- **No other remote models are permitted.** Enforced in `workers/intelligence/model_routing.py` (`select_allowed_model`, `validate_remote_model`).

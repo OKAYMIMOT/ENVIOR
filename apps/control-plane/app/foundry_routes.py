@@ -1,4 +1,4 @@
-"""Phase 7-8: Software Foundry Composition Planner API routes."""
+"""Phase 7-8: Software Foundry Composition Planner & Run Orchestration API routes."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from workers.foundry.assembler import (
 from workers.foundry.evolution import plan_project_evolution
 from workers.foundry.intake import parse_requirements
 from workers.foundry.planner import build_composition_manifest
+from workers.foundry.run_orchestrator import FoundryRunStore, start_foundry_run
 
 router = APIRouter(prefix="/api/v1/compositions", tags=["software-foundry"])
 _REQUIRE_COMPOSITION_AUTH = Depends(require_permission(Permission.ENV_CREATE, require_auth=True))
@@ -122,3 +123,48 @@ def intake_requirements(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
+
+
+class StartRunRequest(BaseModel):
+    project_name: str = Field(min_length=2, max_length=128)
+    idea_prompt: str = Field(min_length=5)
+    target_stack: dict[str, Any] = Field(
+        default_factory=lambda: {"language": "python", "runtime": "python3.12"}
+    )
+    catalog: list[dict[str, Any]] = Field(default_factory=list)
+
+
+def _get_run_store() -> FoundryRunStore:
+    return FoundryRunStore(Path(".envior") / "foundry_runs.db")
+
+
+@router.post("/runs", status_code=status.HTTP_201_CREATED)
+def create_foundry_run(
+    body: StartRunRequest,
+    _role: Role = _REQUIRE_COMPOSITION_AUTH,
+) -> dict[str, Any]:
+    """Start a durable Idea-to-Plan Foundry run awaiting human approval."""
+    try:
+        return start_foundry_run(
+            _get_run_store(),
+            project_name=body.project_name,
+            idea_prompt=body.idea_prompt,
+            target_stack=body.target_stack,
+            catalog=body.catalog,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+
+
+@router.get("/runs/{run_id}")
+def get_foundry_run(
+    run_id: str,
+    _role: Role = _REQUIRE_COMPOSITION_AUTH,
+) -> dict[str, Any]:
+    """Inspect a persisted Foundry run by run_id."""
+    try:
+        return _get_run_store().get(run_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
