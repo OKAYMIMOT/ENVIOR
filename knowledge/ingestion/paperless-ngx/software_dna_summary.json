@@ -1,0 +1,62 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_c142f2bc4e35c7d28a44204a",
+  "commit_sha": "8afd3d5a56d6e254d46444c28c9fb8ed3e0def40",
+  "module_count": 920,
+  "dependency_edge_count": 7712,
+  "entrypoint_count": 4,
+  "entrypoints": [
+    {
+      "path": "docker/rootfs/usr/local/bin/deduplicate.py",
+      "confidence": "observed",
+      "evidence": "docker/rootfs/usr/local/bin/deduplicate.py"
+    },
+    {
+      "path": "docker/rootfs/usr/local/bin/wait-for-redis.py",
+      "confidence": "observed",
+      "evidence": "docker/rootfs/usr/local/bin/wait-for-redis.py"
+    },
+    {
+      "path": "src/manage.py",
+      "confidence": "observed",
+      "evidence": "src/manage.py"
+    },
+    {
+      "path": "src-ui/e2e/backend.py",
+      "confidence": "observed",
+      "evidence": "src-ui/e2e/backend.py"
+    }
+  ],
+  "route_count": 347,
+  "model_count": 331,
+  "migration_count": 58,
+  "config_requirement_count": 82,
+  "build_deployment": [
+    ".devcontainer/Dockerfile",
+    ".github/workflows/ci-backend.yml",
+    ".github/workflows/ci-docker.yml",
+    ".github/workflows/ci-docs.yml",
+    ".github/workflows/ci-frontend.yml",
+    ".github/workflows/ci-lint.yml",
+    ".github/workflows/ci-release.yml",
+    ".github/workflows/ci-static-analysis.yml",
+    ".github/workflows/cleanup-tags.yml",
+    ".github/workflows/codeql-analysis.yml",
+    ".github/workflows/crowdin.yml",
+    ".github/workflows/issue-bot.yml",
+    ".github/workflows/pr-bot.yml",
+    ".github/workflows/project-actions.yml",
+    ".github/workflows/repo-maintenance.yml",
+    ".github/workflows/translate-strings.yml",
+    "Dockerfile",
+    "pyproject.toml",
+    "src-ui/package.json",
+    "src/paperless_mail/templates/package.json"
+  ],
+  "coverage": {
+    "full": 446,
+    "partial": 474,
+    "unsupported": 717,
+    "parse_error": 0
+  }
+}
