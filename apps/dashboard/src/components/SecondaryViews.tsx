@@ -14,11 +14,14 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  API_BASE,
   createSecurityFinding,
   createSimulation,
   createTestRun,
   generateReport,
+  getApiToken,
   runRepoSecurityScan,
+  setApiToken,
   updateSecurityFinding,
   type AuditEvent,
   type Environment,
@@ -337,7 +340,7 @@ export function SimulationsView({
           <input
             className="input"
             style={{ minWidth: 260 }}
-            placeholder="live HTTP URL (e.g. http://127.0.0.1:8000/health)"
+            placeholder={`live HTTP URL (e.g. ${API_BASE || window.location.origin}/health)`}
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
           />
@@ -345,7 +348,13 @@ export function SimulationsView({
             type="button"
             className="btn btn-primary btn-sm"
             disabled={busy || !selectedEnvId}
-            onClick={() => void triggerSim("Live HTTP Burst Load", "http-load", targetUrl || "http://127.0.0.1:8000/health")}
+            onClick={() =>
+              void triggerSim(
+                "Live HTTP Burst Load",
+                "http-load",
+                targetUrl || `${API_BASE || window.location.origin}/health`
+              )
+            }
           >
             <Zap size={13} /> {busy ? "Firing..." : "Run Live HTTP Load (30 reqs)"}
           </button>
@@ -623,7 +632,7 @@ export function ObservabilityView({
           >
             <Download size={13} /> Export Audit JSON
           </button>
-          <a className="btn btn-sm" href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">
+          <a className="btn btn-sm" href={`${API_BASE}/docs`} target="_blank" rel="noreferrer">
             <ExternalLink size={13} /> Open Control Plane API
           </a>
         </div>
@@ -809,6 +818,16 @@ export function ReportsView({
 }
 
 export function SettingsView() {
+  const [tokenInput, setTokenInput] = useState(getApiToken());
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  const handleSaveToken = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    setApiToken(tokenInput);
+    setSavedMsg(tokenInput.trim() ? "Bearer token saved for this browser session." : "Bearer token cleared.");
+    setTimeout(() => setSavedMsg(null), 4000);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div>
@@ -842,16 +861,31 @@ export function SettingsView() {
           </table>
         </div>
 
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <strong>Live AWS Production Baseline (us-west-2)</strong>
           <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.8 }}>
-            <div><strong>Account:</strong> <code>528965473467</code> (Organizations + Budgets + KMS/CloudTrail)</div>
-            <div><strong>ECS Cluster:</strong> <code>envior-prod</code> (Fargate)</div>
-            <div><strong>ALB DNS:</strong> <code>envior-prod-alb-539217214.us-west-2.elb.amazonaws.com</code></div>
-            <div><strong>RDS PostgreSQL 16:</strong> <code>envior-prod-pg</code> (Secrets Manager encrypted)</div>
-            <div><strong>SQS Queue:</strong> <code>envior-prod-jobs</code> + DLQ</div>
-            <div><strong>S3 State &amp; Artifacts:</strong> <code>envior-tofu-state-528965473467</code> · <code>envior-artifacts-528965473467</code></div>
+            <div><strong>Domain (HTTPS TLS 1.3):</strong> <code>https://enviorlab.app</code></div>
+            <div><strong>Account:</strong> <code>528965473467</code> (Secrets Manager + CloudWatch Alarms)</div>
+            <div><strong>ECS Services:</strong> <code>control-plane</code> · <code>dashboard</code> · <code>sqs-worker</code></div>
+            <div><strong>RDS PostgreSQL 16:</strong> <code>envior-prod-pg</code> (encrypted)</div>
+            <div><strong>SQS &amp; S3:</strong> <code>envior-prod-jobs</code> (+ DLQ) · <code>envior-artifacts-528965473467</code></div>
           </div>
+
+          <form onSubmit={handleSaveToken} style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8, borderTop: "1px solid var(--border-subtle)" }}>
+            <strong style={{ fontSize: 13 }}>API Bearer Token (Session Only)</strong>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="password"
+                className="input"
+                placeholder="Paste envior/prod/api-token for write actions"
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                style={{ flex: 1 }}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">Save</button>
+            </div>
+            {savedMsg && <span style={{ fontSize: 12, color: "var(--accent)" }}>{savedMsg}</span>}
+          </form>
         </div>
       </div>
     </div>
