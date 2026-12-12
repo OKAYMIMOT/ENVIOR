@@ -18,6 +18,10 @@ ALLOWED_TOOLS = {
     "compatibility.evaluate",
     "memory.search",
     "composition.plan",
+    "jobs.list",
+    "jobs.status",
+    "jobs.create",
+    "jobs.cancel",
 }
 
 TOOL_PERMISSIONS: dict[str, Permission | None] = {
@@ -29,6 +33,10 @@ TOOL_PERMISSIONS: dict[str, Permission | None] = {
     "compatibility.evaluate": Permission.PROJECT_READ,
     "memory.search": Permission.PROJECT_READ,
     "composition.plan": Permission.ENV_CREATE,
+    "jobs.list": Permission.PROJECT_READ,
+    "jobs.status": Permission.PROJECT_READ,
+    "jobs.create": Permission.ENV_CREATE,
+    "jobs.cancel": Permission.ENV_CREATE,
 }
 
 
@@ -96,4 +104,14 @@ class EnviorMcpAdapter:
             return self._req("GET", f"/api/v1/engineering-memory?q={q}", None)
         if tool_name == "composition.plan":
             return self._req("POST", "/api/v1/compositions/plan", args)
+        if tool_name == "jobs.list":
+            return self._req("GET", "/api/v1/jobs", None)
+        if tool_name == "jobs.status":
+            job_id = _safe_path_segment(args["job_id"], field="job_id")
+            return self._req("GET", f"/api/v1/jobs/{job_id}", None)
+        if tool_name == "jobs.create":
+            return self._req("POST", "/api/v1/jobs", args)
+        if tool_name == "jobs.cancel":
+            job_id = _safe_path_segment(args["job_id"], field="job_id")
+            return self._req("POST", f"/api/v1/jobs/{job_id}/cancel", None)
         raise PermissionError(f"Unhandled tool: {tool_name}")
