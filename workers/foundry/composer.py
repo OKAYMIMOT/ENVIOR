@@ -19,7 +19,9 @@ def compose_application(
     output_root: Path,
     app_module_code: str,
     e2e_test_code: str,
-    migration_sql: str = "CREATE TABLE IF NOT EXISTS workflow_runs (id INTEGER PRIMARY KEY, payload TEXT);\n",
+    migration_sql: str = (
+        "CREATE TABLE IF NOT EXISTS workflow_runs (id INTEGER PRIMARY KEY, payload TEXT);\n"
+    ),
     adapters: list[str] | None = None,
     require_multi_repo: bool = True,
     run_in_sandbox: bool = True,
