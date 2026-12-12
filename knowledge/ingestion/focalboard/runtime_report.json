@@ -1,0 +1,32 @@
+{
+  "snapshot_id": "snap_645922da0fa3c946089a3613",
+  "commit_sha": "a84bbb65e32edf972856b329417096ac413518e9",
+  "python_executable": "C:\\Users\\miles\\ENVIOR\\.venv\\Scripts\\python.exe",
+  "discovery": {
+    "test_frameworks": [],
+    "build_commands": [],
+    "runtime_requirements": [],
+    "discovered_test_files": [
+      "import/jira/jiraImporter.test.ts",
+      "webapp/src/blocks/block.test.ts",
+      "webapp/src/blocks/board.test.ts",
+      "webapp/src/blocks/boardView.test.ts",
+      "webapp/src/blocks/filterClause.test.ts",
+      "webapp/src/cardFilter.test.ts",
+      "webapp/src/components/cardDetail/cardDetailContentsUtility.test.ts",
+      "webapp/src/mutator.test.ts",
+      "webapp/src/octoClient.test.ts",
+      "webapp/src/octoUtils.test.ts",
+      "webapp/src/telemetry/telemetryClient.test.ts",
+      "webapp/src/undoManager.test.ts",
+      "webapp/src/utils.test.ts"
+    ],
+    "tests_discovered_count": 13
+  },
+  "tests_discovered": 13,
+  "tests_executed": false,
+  "tests_passed": false,
+  "unrun_reason": "execution_not_requested",
+  "maturity_score": "L2",
+  "execution": null
+}
