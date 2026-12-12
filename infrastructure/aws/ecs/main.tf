@@ -653,3 +653,91 @@ resource "aws_cloudwatch_dashboard" "envior" {
 output "artifacts_bucket_name" {
   value = aws_s3_bucket.artifacts.id
 }
+
+# Least-privilege SQS async worker role & ECS Fargate service
+resource "aws_iam_role" "sqs_worker_task" {
+  name = "envior-${var.environment_name}-sqs-worker-task"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "sqs_worker_policy" {
+  name = "consume-jobs-and-archive"
+  role = aws_iam_role.sqs_worker_task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ConsumeJobsQueue"
+        Effect   = "Allow"
+        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+        Resource = [aws_sqs_queue.jobs.arn]
+      },
+      {
+        Sid      = "ArchiveJobResults"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = ["${aws_s3_bucket.artifacts.arn}/jobs/*"]
+      }
+    ]
+  })
+}
+
+resource "aws_ecs_task_definition" "sqs_worker" {
+  family                   = "envior-${var.environment_name}-sqs-worker"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+  task_role_arn            = aws_iam_role.sqs_worker_task.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "sqs-worker"
+      image     = "${aws_ecr_repository.control_plane.repository_url}:latest"
+      essential = true
+      command   = ["python", "-m", "workers.jobs.sqs_worker"]
+      environment = [
+        { name = "AWS_REGION", value = var.region },
+        { name = "ENVIOR_JOBS_QUEUE_URL", value = aws_sqs_queue.jobs.url },
+        { name = "ENVIOR_ARTIFACTS_BUCKET", value = aws_s3_bucket.artifacts.bucket },
+      ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.control_plane.name
+          "awslogs-region"        = var.region
+          "awslogs-stream-prefix" = "sqs-worker"
+        }
+      }
+    }
+  ])
+}
+
+resource "aws_ecs_service" "sqs_worker" {
+  name            = "envior-${var.environment_name}-sqs-worker"
+  cluster         = aws_ecs_cluster.envior.id
+  task_definition = aws_ecs_task_definition.sqs_worker.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = data.aws_subnets.default.ids
+    security_groups  = [aws_security_group.ecs_tasks.id]
+    assign_public_ip = true
+  }
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+}

@@ -84,3 +84,29 @@ def archive_job_result(
         ContentType="application/json",
     )
     return key
+
+
+def run_worker_daemon() -> None:
+    """Long-running SQS worker entrypoint (`python -m workers.jobs.sqs_worker`)."""
+    import os
+    import time
+
+    import boto3
+
+    queue_url = os.environ["ENVIOR_JOBS_QUEUE_URL"]
+    region = os.environ.get("AWS_REGION", "us-west-2")
+    bucket = os.environ.get("ENVIOR_ARTIFACTS_BUCKET", "")
+    sqs = boto3.client("sqs", region_name=region)
+    s3 = boto3.client("s3", region_name=region) if bucket else None
+
+    while True:
+        outcomes = poll_once(sqs, queue_url)
+        if s3 and bucket:
+            for idx, out in enumerate(outcomes):
+                archive_job_result(s3, bucket, f"{int(time.time())}-{idx}", out)
+        if not outcomes:
+            time.sleep(2)
+
+
+if __name__ == "__main__":
+    run_worker_daemon()
