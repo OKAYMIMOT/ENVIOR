@@ -113,9 +113,7 @@ def test_malicious_capability_and_adapter_names_rejected(tmp_path: Path) -> None
         assemble_workspace(
             manifest={
                 "project_name": "safe-app",
-                "selected_capabilities": [
-                    {"capability_name": 'evil"""; import os #"""'}
-                ],
+                "selected_capabilities": [{"capability_name": 'evil"""; import os #"""'}],
             },
             output_root=tmp_path,
         )

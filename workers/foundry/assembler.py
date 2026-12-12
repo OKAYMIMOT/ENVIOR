@@ -92,9 +92,7 @@ def resolve_approved_path(
             _reject_symlinks_between(root, abs_raw)
             return resolved
 
-    raise ValueError(
-        f"Path '{raw_path}' is outside approved workspace directories."
-    )
+    raise ValueError(f"Path '{raw_path}' is outside approved workspace directories.")
 
 
 def _safe_route_segment(entities: list[str]) -> str:
@@ -114,7 +112,7 @@ def _render_fastapi_app(project_name: str, entities: list[str]) -> str:
         "from __future__ import annotations\n\n"
         "from typing import Any\n"
         "from fastapi import FastAPI\n\n"
-        f"app = FastAPI(title={title_literal}, version=\"0.1.0\")\n"
+        f'app = FastAPI(title={title_literal}, version="0.1.0")\n'
         "_STORE: list[dict[str, Any]] = []\n\n\n"
         '@app.get("/health")\n'
         "def health() -> dict[str, str]:\n"
