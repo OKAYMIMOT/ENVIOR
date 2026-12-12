@@ -13,8 +13,10 @@ def test_workflow_and_permission_analysis_detects_boundaries(tmp_path: Path) -> 
     (repo / "routes.py").write_text(
         "from fastapi import BackgroundTasks, Depends\n"
         "@router.post('/orders', response_model=OrderRead)\n"
-        "def create_order(bg: BackgroundTasks, _=Depends(require_permission(Permission.ENV_CREATE))):\n"
-        "    authorize_project_access(Role.DEVELOPER, Permission.ENV_CREATE, actor_id='u1', project_owner_id='u1')\n"
+        "def create_order(bg: BackgroundTasks,\n"
+        "                 _=Depends(require_permission(Permission.ENV_CREATE))):\n"
+        "    authorize_project_access(Role.DEVELOPER, Permission.ENV_CREATE,\n"
+        "                             actor_id='u1', project_owner_id='u1')\n"
         "    order.status = 'approved'\n"
         "    return order\n",
         encoding="utf-8",
