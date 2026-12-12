@@ -74,62 +74,65 @@ app = FastAPI(
 
 _DOCS_CUSTOM_CSS = """
 <style>
-  html, body { background: #090b10 !important; color: #f1f5f9 !important; margin: 0; font-family: Inter, system-ui, sans-serif; }
+  html, body { background: #11100f !important; color: #f7f5f2 !important; margin: 0; font-family: Inter, system-ui, sans-serif; }
   .poc-topbar {
-    height: 54px; background: #0d1017; border-bottom: 1px solid #1f2636;
+    height: 54px; background: #161412; border-bottom: 1px solid #2e2925;
     display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
     position: sticky; top: 0; z-index: 100;
   }
-  .poc-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: #f1f5f9; }
+  .poc-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: #f7f5f2; }
   .poc-logo {
     width: 26px; height: 26px; border-radius: 6px;
-    background: linear-gradient(135deg, #6366f1, #38bdf8);
-    display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 800;
+    background: linear-gradient(135deg, #2a2420, #b07d56);
+    border: 1px solid #8c6d46;
+    display: inline-flex; align-items: center; justify-content: center; color: #f7f5f2; font-weight: 800;
   }
   .poc-pill {
-    background: rgba(16, 185, 129, 0.14); color: #10b981; padding: 3px 10px;
+    background: rgba(176, 125, 86, 0.16); color: #c6956e; padding: 3px 10px;
+    border: 1px solid rgba(176, 125, 86, 0.3);
     border-radius: 999px; font-size: 12px; font-weight: 600;
   }
   .poc-link {
-    background: #6366f1; color: #fff !important; text-decoration: none;
+    background: #b07d56; color: #11100f !important; text-decoration: none;
     padding: 6px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
   }
-  .swagger-ui { background: #090b10 !important; color: #f1f5f9 !important; max-width: 1200px; margin: 0 auto; padding-bottom: 48px; }
+  .swagger-ui { background: #11100f !important; color: #f7f5f2 !important; max-width: 1200px; margin: 0 auto; padding-bottom: 48px; }
   .swagger-ui .topbar { display: none !important; }
   .swagger-ui .info .title, .swagger-ui .info p, .swagger-ui .info li, .swagger-ui .opblock-tag,
   .swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-description,
   .swagger-ui label, .swagger-ui .parameter__name, .swagger-ui .parameter__type,
   .swagger-ui table thead tr th, .swagger-ui table tbody tr td, .swagger-ui .response-col_status,
-  .swagger-ui .model-title, .swagger-ui .model { color: #e2e8f0 !important; }
+  .swagger-ui .model-title, .swagger-ui .model { color: #f7f5f2 !important; }
   .swagger-ui .scheme-container, .swagger-ui .opblock-section-header, .swagger-ui .models {
-    background: #121620 !important; border: 1px solid #1f2636 !important; border-radius: 10px; box-shadow: none !important;
+    background: #1b1917 !important; border: 1px solid #2e2925 !important; border-radius: 10px; box-shadow: none !important;
   }
-  .swagger-ui .opblock { background: #121620 !important; border: 1px solid #1f2636 !important; border-radius: 8px; }
+  .swagger-ui .opblock { background: #1b1917 !important; border: 1px solid #2e2925 !important; border-radius: 8px; }
   .swagger-ui input, .swagger-ui textarea, .swagger-ui select {
-    background: #090b10 !important; color: #f1f5f9 !important; border: 1px solid #2d374c !important; border-radius: 6px;
+    background: #11100f !important; color: #f7f5f2 !important; border: 1px solid #443d37 !important; border-radius: 6px;
   }
-  .swagger-ui .btn { background: #181e2c !important; color: #f1f5f9 !important; border-color: #2d374c !important; border-radius: 6px; }
-  .swagger-ui .btn.execute { background: #6366f1 !important; border-color: #6366f1 !important; color: #fff !important; }
-  .swagger-ui section.models { background: #121620 !important; border: 1px solid #1f2636 !important; border-radius: 10px !important; }
-  .swagger-ui section.models.is-open h4 { border-bottom: 1px solid #1f2636 !important; }
-  .swagger-ui section.models .model-container { background: #0d1017 !important; border: 1px solid #1f2636 !important; border-radius: 8px !important; margin: 0 16px 10px !important; }
+  .swagger-ui .btn { background: #282320 !important; color: #f7f5f2 !important; border-color: #443d37 !important; border-radius: 6px; }
+  .swagger-ui .btn.execute { background: #b07d56 !important; border-color: #b07d56 !important; color: #11100f !important; font-weight: 700; }
+  .swagger-ui .btn.execute:hover { background: #c6956e !important; border-color: #c6956e !important; }
+  .swagger-ui section.models { background: #1b1917 !important; border: 1px solid #2e2925 !important; border-radius: 10px !important; }
+  .swagger-ui section.models.is-open h4 { border-bottom: 1px solid #2e2925 !important; }
+  .swagger-ui section.models .model-container { background: #161412 !important; border: 1px solid #2e2925 !important; border-radius: 8px !important; margin: 0 16px 10px !important; }
   .swagger-ui section.models .model-box { background: transparent !important; }
   .swagger-ui button:not(.execute):not(.authorize):not(.cancel):not(.try-out__btn) {
-    background-color: transparent !important; color: #f1f5f9 !important; box-shadow: none !important;
+    background-color: transparent !important; color: #f7f5f2 !important; box-shadow: none !important;
   }
   .swagger-ui section.models button, .swagger-ui .model-box-control, .swagger-ui .models-control, .swagger-ui .model-toggle, .swagger-ui .expand-operation {
-    background: transparent !important; background-color: transparent !important; color: #f1f5f9 !important; border: none !important; box-shadow: none !important;
+    background: transparent !important; background-color: transparent !important; color: #f7f5f2 !important; border: none !important; box-shadow: none !important;
   }
-  .swagger-ui .model-box-control span, .swagger-ui .model-title__text, .swagger-ui section.models h4 span, .swagger-ui .model-title { color: #f1f5f9 !important; }
-  .swagger-ui .prop-type { color: #818cf8 !important; }
-  .swagger-ui .prop-format, .swagger-ui .model .property.primitive, .swagger-ui .renderedMarkdown p { color: #94a3b8 !important; }
+  .swagger-ui .model-box-control span, .swagger-ui .model-title__text, .swagger-ui section.models h4 span, .swagger-ui .model-title { color: #f7f5f2 !important; }
+  .swagger-ui .prop-type { color: #c6956e !important; }
+  .swagger-ui .prop-format, .swagger-ui .model .property.primitive, .swagger-ui .renderedMarkdown p { color: #b8b0a7 !important; }
   .swagger-ui .model-toggle::after, .swagger-ui .model-box-control svg, .swagger-ui .models-control svg { filter: invert(0.85) !important; }
-  .swagger-ui svg { fill: #94a3b8 !important; }
+  .swagger-ui svg { fill: #b8b0a7 !important; }
 </style>
 <div class="poc-topbar">
   <div class="poc-brand">
     <span class="poc-logo">E</span>
-    <span>POC LAB · Control Plane API</span>
+    <span>ENVIOR · Control Plane API</span>
     <span id="poc-cp-status" class="poc-pill">Platform online</span>
   </div>
 </div>
@@ -140,12 +143,12 @@ _DOCS_CUSTOM_CSS = """
     try {
       const r = await fetch("/health");
       el.textContent = r.ok ? "Platform online" : "Degraded";
-      el.style.color = r.ok ? "#10b981" : "#f43f5e";
-      el.style.background = r.ok ? "rgba(16, 185, 129, 0.14)" : "rgba(244, 63, 94, 0.14)";
+      el.style.color = r.ok ? "#c6956e" : "#f7f5f2";
+      el.style.background = r.ok ? "rgba(176, 125, 86, 0.16)" : "rgba(247, 245, 242, 0.12)";
     } catch {
       el.textContent = "Offline";
-      el.style.color = "#f43f5e";
-      el.style.background = "rgba(244, 63, 94, 0.14)";
+      el.style.color = "#f7f5f2";
+      el.style.background = "rgba(247, 245, 242, 0.12)";
     }
   }, 5000);
 </script>
