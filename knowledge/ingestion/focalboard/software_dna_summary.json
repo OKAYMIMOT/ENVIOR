@@ -1,0 +1,86 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_7131228080437e118e4219b3",
+  "commit_sha": "a84bbb65e32edf972856b329417096ac413518e9",
+  "module_count": 654,
+  "dependency_edge_count": 3541,
+  "entrypoint_count": 9,
+  "entrypoints": [
+    {
+      "path": "webapp/cypress/plugins/index.js",
+      "confidence": "inferred",
+      "evidence": "webapp/cypress/plugins/index.js"
+    },
+    {
+      "path": "webapp/cypress/support/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/cypress/support/index.ts"
+    },
+    {
+      "path": "webapp/src/boardCloudLimits/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/boardCloudLimits/index.ts"
+    },
+    {
+      "path": "webapp/src/boardsCloudLimits/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/boardsCloudLimits/index.ts"
+    },
+    {
+      "path": "webapp/src/components/onboardingTour/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/components/onboardingTour/index.ts"
+    },
+    {
+      "path": "webapp/src/insights/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/insights/index.ts"
+    },
+    {
+      "path": "webapp/src/onboardingTour/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/onboardingTour/index.ts"
+    },
+    {
+      "path": "webapp/src/statistics/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/statistics/index.ts"
+    },
+    {
+      "path": "webapp/src/store/index.ts",
+      "confidence": "inferred",
+      "evidence": "webapp/src/store/index.ts"
+    }
+  ],
+  "route_count": 0,
+  "model_count": 422,
+  "migration_count": 99,
+  "config_requirement_count": 0,
+  "build_deployment": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/codeql-analysis.yml",
+    ".github/workflows/dev-release.yml",
+    ".github/workflows/lint-server.yml",
+    ".github/workflows/prod-release.yml",
+    ".github/workflows/scorecards-analysis.yml",
+    "Makefile",
+    "docker/Dockerfile",
+    "docker/docker-compose.yml",
+    "experiments/webext/package.json",
+    "import/asana/package.json",
+    "import/jira/package.json",
+    "import/nextcloud-deck/package.json",
+    "import/notion/package.json",
+    "import/todoist/package.json",
+    "import/trello/package.json",
+    "linux/Makefile",
+    "webapp/package.json",
+    "website/Makefile"
+  ],
+  "coverage": {
+    "full": 0,
+    "partial": 654,
+    "unsupported": 1035,
+    "parse_error": 0
+  }
+}

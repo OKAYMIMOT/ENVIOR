@@ -1,0 +1,22 @@
+{
+  "snapshot_id": "snap_7131228080437e118e4219b3",
+  "repo_url": "https://github.com/mattermost-community/focalboard",
+  "commit_sha": "a84bbb65e32edf972856b329417096ac413518e9",
+  "content_sha256": "4f1ba0d8282e4056f9275f033067de76b23eb300a5d7dd16a22c16d0cc241f1a",
+  "file_count": 1689,
+  "excluded_count": 1,
+  "licenses": [
+    {
+      "path": "LICENSE.txt",
+      "spdx_id": "AGPL-3.0"
+    },
+    {
+      "path": "NOTICE.txt",
+      "spdx_id": "MIT"
+    },
+    {
+      "path": "webapp/NOTICE.txt",
+      "spdx_id": "Apache-2.0"
+    }
+  ]
+}

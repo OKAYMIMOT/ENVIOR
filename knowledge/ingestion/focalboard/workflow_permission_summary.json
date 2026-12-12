@@ -1,0 +1,32 @@
+{
+  "snapshot_id": "snap_645922da0fa3c946089a3613",
+  "commit_sha": "a84bbb65e32edf972856b329417096ac413518e9",
+  "state_transition_count": 4,
+  "sample_state_transitions": [
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "webapp/src/wsclient.ts:342"
+    },
+    {
+      "target_state": "close",
+      "confidence": "observed",
+      "evidence": "webapp/src/wsclient.ts:361"
+    },
+    {
+      "target_state": "open",
+      "confidence": "observed",
+      "evidence": "webapp/src/wsclient.ts:404"
+    },
+    {
+      "target_state": "close",
+      "confidence": "observed",
+      "evidence": "webapp/src/wsclient.ts:436"
+    }
+  ],
+  "event_job_count": 0,
+  "sample_events_and_jobs": [],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 0
+}
