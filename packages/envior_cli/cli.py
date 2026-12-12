@@ -88,8 +88,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", default="default", help="Configuration profile name")
     parser.add_argument("--quiet", action="store_true", help="Suppress stdout output")
     parser.add_argument("--json", action="store_true", help="Emit compact JSON output")
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command", required=False)
 
+    sub.add_parser("ui", help="Launch interactive terminal UI menu")
     sub.add_parser("health", help="Check live Control Plane /health endpoint")
 
     auth_p = sub.add_parser("auth", help="Configure API URL and Bearer token")
@@ -193,6 +194,10 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_OK
 
     cfg = load_config(config_path=cfg_path)
+    if args.command in (None, "ui"):
+        from packages.envior_cli.tui import run_tui
+
+        return run_tui(config=cfg)
     if args.command == "health":
         res = api_request("GET", "/health", config=cfg)
     elif args.command == "projects":
