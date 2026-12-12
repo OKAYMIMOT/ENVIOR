@@ -11,6 +11,7 @@ from workers.jobs.sqs_worker import (
     archive_job_result,
     execute_job_message,
     poll_once,
+    update_job_record,
 )
 
 
@@ -59,3 +60,30 @@ def test_archive_job_result_uploads_to_s3() -> None:
     assert key == "jobs/job-42/result.json"
     assert uploaded["Bucket"] == "envior-artifacts"
     assert uploaded["Key"] == key
+
+
+def test_update_job_record_syncs_status(tmp_path: Path) -> None:
+    from sqlalchemy import create_engine, text
+
+    db_file = tmp_path / "jobs.db"
+    db_url = f"sqlite:///{db_file.as_posix()}"
+    eng = create_engine(db_url)
+    with eng.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE TABLE jobs (id TEXT PRIMARY KEY, status TEXT, "
+                "artifact_refs_json TEXT, updated_at TEXT)"
+            )
+        )
+        conn.execute(
+            text("INSERT INTO jobs VALUES ('j-1', 'QUEUED', '[]', '')"),
+        )
+    eng.dispose()
+
+    update_job_record(db_url, "j-1", status="SUCCEEDED", artifact_key="jobs/j-1/result.json")
+    eng2 = create_engine(db_url)
+    with eng2.connect() as conn:
+        row = conn.execute(text("SELECT status, artifact_refs_json FROM jobs WHERE id='j-1'")).one()
+    eng2.dispose()
+    assert row[0] == "SUCCEEDED"
+    assert "jobs/j-1/result.json" in row[1]

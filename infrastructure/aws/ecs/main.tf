@@ -711,6 +711,12 @@ resource "aws_ecs_task_definition" "sqs_worker" {
         { name = "ENVIOR_JOBS_QUEUE_URL", value = aws_sqs_queue.jobs.url },
         { name = "ENVIOR_ARTIFACTS_BUCKET", value = aws_s3_bucket.artifacts.bucket },
       ]
+      secrets = [
+        {
+          name      = "DATABASE_URL"
+          valueFrom = aws_secretsmanager_secret.db_url.arn
+        }
+      ]
       logConfiguration = {
         logDriver = "awslogs"
         options = {
