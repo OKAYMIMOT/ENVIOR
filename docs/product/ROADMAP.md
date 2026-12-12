@@ -42,8 +42,17 @@ Envior is evolving into a **security-first, evidence-backed Software Intelligenc
 | **PR M** | [#82](https://github.com/OKAYMIMOT/envior/pull/82) | Transparent 10-dimension capability quality & maturity scoring (reproducible, missing evidence reduces confidence, popularity cannot compensate) | Completed & Merged |
 | **PR N** | [#83](https://github.com/OKAYMIMOT/envior/pull/83) | Deterministic, explainable capability discovery & search (multi-facet filters, optional model-assisted ranking, source evidence, selection & rejection reasons) | Completed & Merged |
 
+### Phase 3 — Compatibility and Real Source Reuse *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR O** | [#84](https://github.com/OKAYMIMOT/envior/pull/84) | 15-dimension Compatibility Engine v2 (language, runtime, deps, API/event contracts, schemas, migrations, auth/authz/perms, workflows, config, services, network, license; language-only never compatible) | Completed & Merged |
+| **PR P** | [#85](https://github.com/OKAYMIMOT/envior/pull/85) | Immutable source resolver (exact paths, SHA-256 verification, license/notice preservation, tamper & path-traversal rejection) | Completed & Merged |
+| **PR Q** | [#86](https://github.com/OKAYMIMOT/envior/pull/86) | Actual source reuse & hash-verified `assembly.manifest.json` distinguishing `reused`, `adapted`, `generated`, and `config` files; rejects placeholder stubs | Completed & Merged |
+| **PR R** | [#87](https://github.com/OKAYMIMOT/envior/pull/87) | Planner v2 (catalog retrieval, 15-dimension compatibility checks, reuse vs new development, complexity estimates, human approval checkpoints) | Completed & Merged |
+| **PR S** | [#88](https://github.com/OKAYMIMOT/envior/pull/88) | Complete multi-repo application composition (real reused modules from 2+ independent repos, migrations, auth, E2E workflow tests executed in isolated sandbox) | Completed & Merged |
+
 ### Next Phases
-- **Phase 3+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
+- **Phase 4+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
 
 ---
 
