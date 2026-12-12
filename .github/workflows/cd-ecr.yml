@@ -80,3 +80,4 @@ jobs:
         run: |
           aws ecs update-service --cluster envior-prod --service envior-prod-control-plane --force-new-deployment --region $AWS_REGION > /dev/null
           aws ecs update-service --cluster envior-prod --service envior-prod-dashboard --force-new-deployment --region $AWS_REGION > /dev/null
+          aws ecs update-service --cluster envior-prod --service envior-prod-sqs-worker --force-new-deployment --region $AWS_REGION > /dev/null

@@ -100,7 +100,7 @@ def update_job_record(
 
     eng = create_engine(database_url)
     refs = json.dumps([artifact_key]) if artifact_key else "[]"
-    now = datetime.now(UTC)
+    now = datetime.now(UTC).isoformat()
     with eng.begin() as conn:
         conn.execute(
             text(

@@ -274,6 +274,7 @@ resource "aws_iam_role_policy" "github_actions_ecs_deploy" {
       Resource = [
         aws_ecs_service.control_plane.id,
         aws_ecs_service.dashboard.id,
+        aws_ecs_service.sqs_worker.id,
       ]
     }]
   })
