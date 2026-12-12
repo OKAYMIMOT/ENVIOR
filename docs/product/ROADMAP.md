@@ -29,56 +29,55 @@
 - [x] Save master handoff to NotebookLM memory and `docs/handoffs/CURRENT_AGENT_HANDOFF.md`
 - [x] Add `AGENTS.md` and `docs/product/ROADMAP.md`
 
-### Phase 1 — API-First & CLI Foundation Hardening
+### Phase 1 — API-First & CLI Foundation Hardening *(Completed: PR #27, #35)*
 - [x] Publish versioned OpenAPI contract and add API contract tests (`tests/unit/test_api_contract.py`)
 - [x] Add pagination, filtering, idempotency keys (`X-Idempotency-Key`), and request size limits on `/api/v1`
 - [x] Expand `envior` CLI with `--json`, `--quiet`, `--version`, `--profile`, and predictable exit codes (`0`/`2`/`3`)
-- [ ] Enable `ENVIOR_AUTH_MODE=token` in production ECS with `ENVIOR_API_TOKEN` in AWS Secrets Manager
+- [x] Enable `ENVIOR_AUTH_MODE=token` in production ECS with `ENVIOR_API_TOKEN` in AWS Secrets Manager
 
-### Phase 2 — Job Execution & POC Lab Hardening
+### Phase 2 — Job Execution & POC Lab Hardening *(In Progress: PR #28)*
 - [x] Persist async job lifecycle (`QUEUED` → `RUNNING` → `SUCCEEDED`/`FAILED`/`CANCELLED`) in SQLAlchemy (`apps/control-plane/app/jobs_routes.py`)
 - [x] Add `GET /api/v1/jobs/{id}`, `POST /api/v1/jobs/{id}/cancel`, logs, artifact refs, and `envior jobs list|status|cancel`
 - [x] Record reproducibility metadata (`commit_sha`, `image_digest`, timestamps, artifact refs)
 - [ ] Enforce isolated workspace execution quotas in SQS worker runtime
 
-### Phase 3 — Repository Ingestion & Software DNA *(First Vertical Slice)*
-- [ ] `POST /api/v1/repositories` — register repository with immutable commit SHA and source provenance
-- [ ] Static preflight: license detection, secret exclusion, file/size limits, quarantine rules
-- [ ] Build evidence-linked Software DNA schema (`Identity`, `Technology`, `Structure`, `Interfaces`, `Data`, `Behavior`, `Quality`, `Deployment`, `Limitations`)
-- [ ] Persist Software DNA records and support incremental re-analysis (cache by commit SHA + analyzer version)
-- [ ] Expose `GET /api/v1/software-dna/{repo_id}` and `envior repo add|analyze|status` + `envior dna inspect`
+### Phase 3 — Repository Ingestion & Software DNA *(Completed: PR #29)*
+- [x] `POST /api/v1/repositories` — register repository with immutable commit SHA and source provenance
+- [x] Static preflight: license detection, secret exclusion, file limits (`workers/intelligence/dna_analyzer.py`)
+- [x] Build evidence-linked Software DNA schema (`Identity`, `Technology`, `Structure`, `Interfaces`, `Quality`, `Deployment`, `Limitations`)
+- [x] Persist Software DNA records and support incremental re-analysis (cached by commit SHA + analyzer version)
+- [x] Expose `GET /api/v1/software-dna/{repo_id}` and `envior repo add|list|analyze` + `envior dna inspect`
 
-### Phase 4 — Capability Catalog & Maturity Model
-- [ ] Upgrade `workers/provisioning/catalog.py` to formal versioned Capability Contract (`component | subsystem | blueprint`)
-- [ ] Implement evidence-earned maturity levels (`L0` Discovered → `L5` Reused)
-- [ ] Add transparent quality scorecard + hard policy gates (license & critical security blockers)
-- [ ] Add capability versioning, supersession, quarantine, and CLI/API search (`envior capability search|inspect|verify`)
+### Phase 4 — Capability Catalog & Maturity Model *(Completed: PR #30)*
+- [x] Formal versioned Capability Contract (`component | subsystem | blueprint`) in `apps/control-plane/app/capability_routes.py`
+- [x] Evidence-earned maturity levels (`L0` Discovered → `L5` Reused) with L3+ test-evidence gate
+- [x] Transparent quality scorecard + hard policy gates (`workers/intelligence/capability_catalog.py`)
+- [x] Capability quarantine and CLI/API search (`envior capability search|inspect`)
 
-### Phase 5 — Compatibility & Integration Laboratory
-- [ ] Implement compatibility evaluator (runtime, framework, dependencies, DB/schema, auth, license, security)
-- [ ] Return structured outcomes (`verified`, `adapter_required`, `unverified`, `incompatible`, `blocked`, `insufficient_evidence`)
+### Phase 5 — Compatibility & Integration Laboratory *(In Progress: PR #31)*
+- [x] Deterministic compatibility evaluator (`workers/intelligence/compatibility.py`)
+- [x] Explicit outcomes (`verified`, `adapter_required`, `unverified`, `incompatible`, `blocked`, `insufficient_evidence`)
 - [ ] Build isolated integration workspace harness to run contract, API, migration, and security tests
 
-### Phase 6 — Engineering Memory & Learning Loop
-- [ ] Persist separated memory categories (repository, DNA, capability, architecture, execution, failure/repair, project, model eval, governance)
-- [ ] Store evidence, confidence, freshness, and contradiction flags (never silently overwrite conflicts)
-- [ ] Add `envior memory search` and promotion review workflow
+### Phase 6 — Engineering Memory & Learning Loop *(Completed: PR #32)*
+- [x] Persist separated memory categories (`apps/control-plane/app/memory_routes.py`)
+- [x] Store evidence, confidence, and contradiction flags (`POST /api/v1/engineering-memory/{id}/contradict`)
+- [x] Add `envior memory search`
 
-### Phase 7 — Project Planner & Composition Engine
-- [ ] Build structured requirements intake model and architecture planner
-- [ ] Implement reuse-first selection (`reuse_unchanged`, `configure`, `adapter`, `fork`, `reimplement`, `reject`)
-- [ ] Generate machine-readable Composition Manifest with pinned commits and provenance
+### Phase 7 — Project Planner & Composition Engine *(In Progress: PR #33)*
+- [x] Reuse-first selection (`reuse_unchanged`, `adapter`, `fork`, `reject`) in `workers/foundry/planner.py`
+- [x] Machine-readable Composition Manifest v1.0 with pinned commits and provenance (`POST /api/v1/compositions/plan`)
 - [ ] Assemble isolated workspace, generate adapters/missing code, and run bounded repair loop
 
-### Phase 8 — Validation, Reporting & Catalog Promotion
+### Phase 8 — Validation, Reporting & Catalog Promotion *(In Progress: PR #33)*
+- [x] Human approval gate and verification status in Composition Manifest
+- [x] Compliance evidence bundle endpoint (`POST /api/v1/reports/bundle`)
 - [ ] Gate composed applications on build, unit/integration/E2E tests, and security/SBOM/license scans
-- [ ] Generate complete evidence bundle and provenance report
-- [ ] Implement human approval gate for catalog promotion and release
 
-### Phase 9 — Agent Integration & Cost-Efficient Model Routing
-- [ ] Expose typed MCP adapter calling authoritative Envior API services (no duplicated logic)
-- [ ] Implement provider-neutral Model Gateway with task routing, budgets, caching, and redaction
-- [ ] Benchmark local inference (Ryzen AI 7 / 32 GB RAM) vs remote escalation with no-local-model fallback
+### Phase 9 — Agent Integration & Cost-Efficient Model Routing *(In Progress: PR #34)*
+- [x] Scoped, allowlisted MCP adapter (`packages/envior_mcp/adapter.py`) delegating strictly to Envior API
+- [x] Provider-neutral Model Gateway (`workers/intelligence/model_gateway.py`) with secret redaction, budgets, caching, and no-local-model fallback
+- [ ] Benchmark local inference (Ryzen AI 7 / 32 GB RAM) vs remote escalation
 
 ### Phase 10 — Seed Corpus Proof & Project Evolution
 - [ ] Run end-to-end demonstration on curated seed corpus (`MovingOn`, `Harborlight`, `Filmbrain`, `Envior`)

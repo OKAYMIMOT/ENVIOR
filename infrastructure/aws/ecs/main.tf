@@ -72,7 +72,7 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
-# Least-privilege execution role policy: ONLY allow injecting the DB URL secret at container startup.
+# Least-privilege execution role policy: ONLY allow injecting DB URL and API token at startup.
 resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
   name = "read-db-secret"
   role = aws_iam_role.ecs_task_execution.id
@@ -80,10 +80,13 @@ resource "aws_iam_role_policy" "ecs_task_execution_secrets" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Sid      = "ReadDatabaseUrlSecret"
-      Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [aws_secretsmanager_secret.db_url.arn]
+      Sid    = "ReadControlPlaneStartupSecrets"
+      Effect = "Allow"
+      Action = ["secretsmanager:GetSecretValue"]
+      Resource = [
+        aws_secretsmanager_secret.db_url.arn,
+        aws_secretsmanager_secret.api_token.arn,
+      ]
     }]
   })
 }
@@ -130,6 +133,7 @@ resource "aws_ecs_task_definition" "control_plane" {
       ]
       environment = [
         { name = "AWS_REGION", value = var.region },
+        { name = "ENVIOR_AUTH_MODE", value = "token" },
         { name = "ENVIOR_BUILDER_BACKEND", value = "ecs" },
         { name = "ENVIOR_BUILDER_DRY_RUN", value = "true" },
         { name = "ENVIOR_MAX_PREVIEWS", value = "2" },
@@ -150,6 +154,10 @@ resource "aws_ecs_task_definition" "control_plane" {
         {
           name      = "DATABASE_URL"
           valueFrom = aws_secretsmanager_secret.db_url.arn
+        },
+        {
+          name      = "ENVIOR_API_TOKEN"
+          valueFrom = aws_secretsmanager_secret.api_token.arn
         }
       ]
       logConfiguration = {
@@ -525,6 +533,26 @@ output "rds_endpoint" {
 
 output "db_secret_arn" {
   value = aws_secretsmanager_secret.db_url.arn
+}
+
+resource "random_password" "api_token" {
+  length  = 48
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "api_token" {
+  name                    = "envior/${var.environment_name}/api-token"
+  description             = "Bearer API token for Envior CLI and CI/CD authentication"
+  recovery_window_in_days = 0
+}
+
+resource "aws_secretsmanager_secret_version" "api_token" {
+  secret_id     = aws_secretsmanager_secret.api_token.id
+  secret_string = random_password.api_token.result
+}
+
+output "api_token_secret_arn" {
+  value = aws_secretsmanager_secret.api_token.arn
 }
 
 resource "aws_sqs_queue" "jobs_dlq" {
