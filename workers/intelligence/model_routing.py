@@ -17,6 +17,33 @@ RoutingTier = Literal[
     "advanced_reasoning",
 ]
 
+ALLOWED_PLANNING_MODEL = "gemini-neon-low"
+ALLOWED_TASK_MODEL = "gemini-hydrogen-low"
+ALLOWED_REMOTE_MODELS: frozenset[str] = frozenset({ALLOWED_PLANNING_MODEL, ALLOWED_TASK_MODEL})
+
+
+def select_allowed_model(task_type: str, *, tier: RoutingTier) -> str:
+    """Enforce strict Envior model policy: Neon Low (planning), Hydrogen Low (tasks), or local."""
+    if tier in {"indexed_retrieval", "deterministic_analysis"}:
+        return "none"
+    if tier == "local_intelligence":
+        return "local-ollama"
+    t = task_type.lower().strip()
+    if t in {"plan", "planning", "architecture", "design"}:
+        return ALLOWED_PLANNING_MODEL
+    return ALLOWED_TASK_MODEL
+
+
+def validate_remote_model(model_name: str) -> str:
+    """Reject any remote model outside the approved Neon Low / Hydrogen Low allowlist."""
+    if model_name not in ALLOWED_REMOTE_MODELS:
+        raise ValueError(
+            f"Model '{model_name}' is not allowed. Permitted remote models: "
+            f"{sorted(ALLOWED_REMOTE_MODELS)} (plus local Ollama models)."
+        )
+    return model_name
+
+
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-[A-Za-z0-9_-]{12,}\b"),
     re.compile(r"\bghp_[A-Za-z0-9]{16,}\b"),
@@ -157,10 +184,12 @@ class TieredModelRouter:
 
         self.budget.calls_used += 1
         self.budget.cost_used_usd = round(self.budget.cost_used_usd + est_cost, 6)
+        selected_model = select_allowed_model(task_type, tier=tier)
         record = {
             "status": "ok",
             "tier": tier,
             "provider": "local" if tier == "local_intelligence" else "advanced",
+            "model": selected_model,
             "output": raw_out,
             "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             "cost_usd": est_cost,

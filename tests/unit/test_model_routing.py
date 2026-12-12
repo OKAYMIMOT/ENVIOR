@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import pytest
+
 from workers.intelligence.model_routing import (
+    ALLOWED_PLANNING_MODEL,
+    ALLOWED_TASK_MODEL,
     RoutingBudget,
     TieredModelRouter,
     benchmark_local_model,
+    select_allowed_model,
+    validate_remote_model,
 )
 
 
@@ -54,5 +60,16 @@ def test_four_tier_routing_redaction_caching_and_budgets() -> None:
     # Tier 4 advanced reasoning + budget enforcement
     r4 = router.route(task_type="architecture", prompt="design multi-tenant billing")
     assert r4["tier"] == "advanced_reasoning"
+    assert r4["model"] == ALLOWED_PLANNING_MODEL
     r5 = router.route(task_type="repair", prompt="fix another bug")
     assert r5["status"] == "budget_exceeded"
+
+
+def test_strict_model_policy_neon_low_and_hydrogen_low_only() -> None:
+    assert select_allowed_model("planning", tier="advanced_reasoning") == ALLOWED_PLANNING_MODEL
+    assert select_allowed_model("repair", tier="advanced_reasoning") == ALLOWED_TASK_MODEL
+    assert select_allowed_model("summarize", tier="local_intelligence") == "local-ollama"
+    assert validate_remote_model("gemini-neon-low") == "gemini-neon-low"
+    assert validate_remote_model("gemini-hydrogen-low") == "gemini-hydrogen-low"
+    with pytest.raises(ValueError, match="not allowed"):
+        validate_remote_model("gpt-4o")
