@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
@@ -65,9 +66,31 @@ def _serialize_job(job: JobRecord) -> dict[str, Any]:
     }
 
 
+def _dispatch_to_sqs(job: JobRecord) -> str | None:
+    """Enqueue a job to AWS SQS when ENVIOR_JOBS_QUEUE_URL is configured."""
+    queue_url = os.environ.get("ENVIOR_JOBS_QUEUE_URL", "")
+    if not queue_url:
+        return None
+    import boto3
+
+    client = boto3.client("sqs", region_name=os.environ.get("AWS_REGION", "us-west-2"))
+    resp = client.send_message(
+        QueueUrl=queue_url,
+        MessageBody=json.dumps(
+            {
+                "job_id": job.id,
+                "job_type": job.job_type,
+                "target": job.target,
+                "commit_sha": job.commit_sha,
+            }
+        ),
+    )
+    return str(resp.get("MessageId", ""))
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_job(payload: JobCreate, db: DbSession, _role: DeployRole) -> dict[str, Any]:
-    """Create and persist a new async job with reproducibility metadata."""
+    """Create and persist a new async job, dispatching to SQS when configured."""
     job = JobRecord(
         job_type=payload.job_type,
         target=payload.target,
@@ -78,6 +101,9 @@ def create_job(payload: JobCreate, db: DbSession, _role: DeployRole) -> dict[str
     )
     db.add(job)
     db.flush()
+    msg_id = _dispatch_to_sqs(job)
+    if msg_id:
+        job.logs += f"[{_utcnow().isoformat()}] Dispatched to SQS message_id={msg_id}\n"
     db.add(
         AuditEvent(
             actor="system",

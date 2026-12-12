@@ -67,3 +67,20 @@ def poll_once(
         outcomes.append(out)
         sqs_client.delete_message(QueueUrl=queue_url, ReceiptHandle=msg["ReceiptHandle"])
     return outcomes
+
+
+def archive_job_result(
+    s3_client: Any,
+    bucket: str,
+    job_id: str,
+    outcome: dict[str, Any],
+) -> str:
+    """Persist structured job output and logs to S3 artifacts bucket."""
+    key = f"jobs/{job_id}/result.json"
+    s3_client.put_object(
+        Bucket=bucket,
+        Key=key,
+        Body=json.dumps(outcome, indent=2).encode("utf-8"),
+        ContentType="application/json",
+    )
+    return key

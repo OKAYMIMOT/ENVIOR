@@ -6,7 +6,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from workers.jobs.sqs_worker import ExecutionQuota, execute_job_message, poll_once
+from workers.jobs.sqs_worker import (
+    ExecutionQuota,
+    archive_job_result,
+    execute_job_message,
+    poll_once,
+)
 
 
 class _FakeSqs:
@@ -41,3 +46,16 @@ def test_sqs_worker_executes_and_deletes(tmp_path: Path) -> None:
 def test_unsupported_job_type_fails_gracefully() -> None:
     out = execute_job_message({"job_type": "unknown"}, quota=ExecutionQuota(timeout_seconds=10))
     assert out["status"] == "FAILED"
+
+
+def test_archive_job_result_uploads_to_s3() -> None:
+    uploaded: dict[str, Any] = {}
+
+    class _FakeS3:
+        def put_object(self, **kw: Any) -> None:
+            uploaded.update(kw)
+
+    key = archive_job_result(_FakeS3(), "envior-artifacts", "job-42", {"status": "SUCCEEDED"})
+    assert key == "jobs/job-42/result.json"
+    assert uploaded["Bucket"] == "envior-artifacts"
+    assert uploaded["Key"] == key
