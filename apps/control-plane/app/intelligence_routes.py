@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from app.auth import require_permission
+from app.capability_routes import CapabilityRecord
 from app.db import Base, get_db
 from app.models import AuditEvent
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from packages.common_models.rbac import Permission, Role
 from workers.intelligence.dna_analyzer import ANALYZER_VERSION, analyze_repository
+from workers.intelligence.extractor import extract_capabilities_from_dna
 from workers.intelligence.repo_fetcher import staged_repo_clone, validate_git_url
 
 router = APIRouter(prefix="/api/v1", tags=["software-intelligence"])
@@ -205,4 +207,48 @@ def get_software_dna(repo_id: str, db: DbSession) -> dict[str, Any]:
         "commit_sha": record.commit_sha,
         "analyzer_version": record.analyzer_version,
         "dna": json.loads(record.dna_json),
+    }
+
+
+@router.post("/repositories/{repo_id}/extract-capabilities", status_code=status.HTTP_201_CREATED)
+def extract_repository_capabilities(
+    repo_id: str, db: DbSession, _role: CreateRole
+) -> dict[str, Any]:
+    """Extract candidate capabilities from persisted Software DNA into the Capability Catalog."""
+    record = db.scalar(
+        select(SoftwareDnaRecord)
+        .where(SoftwareDnaRecord.repository_id == repo_id)
+        .order_by(SoftwareDnaRecord.created_at.desc())
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Analyze repository before extracting.")
+
+    dna = json.loads(record.dna_json)
+    candidates = extract_capabilities_from_dna(dna)
+    created_ids: list[str] = []
+    for item in candidates:
+        cap = CapabilityRecord(
+            name=item["name"],
+            level=item["level"],
+            summary=item["summary"],
+            source_repo=item["source_repo"],
+            source_commit=item["source_commit"],
+            license=item["license"],
+            maturity=item["maturity"],
+            tests_passed=False,
+            contract_json=json.dumps(
+                {
+                    "evidence_refs": item["evidence_refs"],
+                    "supported_stacks": item["supported_stacks"],
+                }
+            ),
+        )
+        db.add(cap)
+        db.flush()
+        created_ids.append(cap.id)
+    db.commit()
+    return {
+        "repository_id": repo_id,
+        "extracted_count": len(created_ids),
+        "capability_ids": created_ids,
     }

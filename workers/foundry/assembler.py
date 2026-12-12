@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -169,19 +170,42 @@ def run_bounded_repair_loop(
     return {"passed": False, "attempts": max_attempts, "history": history}
 
 
+_FILE_PATCH_RE = re.compile(
+    r"FILE:\s*([^\r\n]+)\r?\n```[a-zA-Z0-9_-]*\r?\n(.*?)```",
+    re.DOTALL,
+)
+
+
+def apply_fenced_file_patches(workspace_dir: Path, model_output: str) -> list[str]:
+    """Apply `FILE: <relpath>` fenced code blocks strictly inside workspace_dir."""
+    root = workspace_dir.resolve()
+    patched: list[str] = []
+    for rel_raw, code in _FILE_PATCH_RE.findall(model_output):
+        rel = rel_raw.strip().lstrip("/\\")
+        target = (root / rel).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"Refusing path traversal outside workspace: {rel_raw}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(code, encoding="utf-8")
+        patched.append(target.relative_to(root).as_posix())
+    return patched
+
+
 def make_gateway_repair_fn(workspace_dir: Path, gateway: Any) -> Callable[[int, str], None]:
     """Create a repair callback backed by ModelGateway (Ollama local / Gemini remote)."""
 
     def _repair(attempt: int, test_output: str) -> None:
         prompt = (
-            f"Attempt {attempt}: Diagnose and suggest a minimal fix for these pytest failures:\n"
-            f"{test_output[:4000]}"
+            f"Attempt {attempt}: Diagnose and return patched files using `FILE: <relpath>` "
+            f"fenced code blocks for these pytest failures:\n{test_output[:4000]}"
         )
         res = gateway.invoke(task_type="repair", prompt=prompt, prefer_local=True)
+        output = str(res.get("output", ""))
+        patched = apply_fenced_file_patches(workspace_dir, output)
         log_path = workspace_dir / f"repair_attempt_{attempt}.md"
         log_path.write_text(
             f"# Repair Attempt {attempt} (provider={res.get('provider')})\n\n"
-            f"{res.get('output', '')}\n",
+            f"Patched files: {patched}\n\n{output}\n",
             encoding="utf-8",
         )
 
