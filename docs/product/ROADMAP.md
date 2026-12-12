@@ -66,8 +66,24 @@ Envior is evolving into a **security-first, evidence-backed Software Intelligenc
 | **PR Y** | [#94](https://github.com/OKAYMIMOT/envior/pull/94) | Developer dashboard and truthful 10-section telemetry (`build_dashboard_telemetry`, `fabricated_data: False`) | Completed & Merged |
 | **PR Z** | [#95](https://github.com/OKAYMIMOT/envior/pull/95) | Operational readiness (SQLite backup/restore integrity verification, workspace retention/cleanup, `OPERATIONAL_READINESS.md` setup & recovery guide) | Completed & Merged |
 
-### Next Phases
-- **All Phases 0–5 (PRs A–Z: #69–#95) Complete.** Ready for Phase 6+ or production rollout milestones as defined.
+### Section 8 — Six Repository Ingestion PRs *(Completed)*
+| Logical ID | GitHub PR | Repository | License | Evidence Directory |
+| :--- | :--- | :--- | :--- | :--- |
+| **PR R1** | [#96](https://github.com/OKAYMIMOT/envior/pull/96) | `paperless-ngx/paperless-ngx` | `AGPL-3.0` (pattern/API ref only) | `knowledge/ingestion/paperless-ngx/` |
+| **PR R2** | [#97](https://github.com/OKAYMIMOT/envior/pull/97) | `chatwoot/chatwoot` | `MIT` (reuse eligible) | `knowledge/ingestion/chatwoot/` |
+| **PR R3** | [#98](https://github.com/OKAYMIMOT/envior/pull/98) | `makeplane/plane` | `AGPL-3.0` (pattern/API ref only) | `knowledge/ingestion/plane/` |
+| **PR R4** | [#99](https://github.com/OKAYMIMOT/envior/pull/99) | `appsmithorg/appsmith` | `Apache-2.0` (reuse eligible) | `knowledge/ingestion/appsmith/` |
+| **PR R5** | [#100](https://github.com/OKAYMIMOT/envior/pull/100) | `apache/superset` | `Apache-2.0` (reuse eligible) | `knowledge/ingestion/superset/` |
+| **PR R6** | [#101](https://github.com/OKAYMIMOT/envior/pull/101) | `frappe/erpnext` | `AGPL-3.0` (pattern/API ref only) | `knowledge/ingestion/erpnext/` |
+
+### Sections 9–12 — First Real App Demo, Compounding Memory, Model Efficiency & Security/License Policy *(Completed)*
+- **Section 9 (Modular Operations Workspace Demo — [#102](https://github.com/OKAYMIMOT/envior/pull/102)):** `scripts/build_modular_ops_demo.py` assembles an independently runnable FastAPI workspace reusing real hash-verified source from 2+ independent repositories with RBAC, document intake, inbox, tasks, inventory, analytics, audit history, migrations, SBOM, compatibility report, performance report, and isolated sandbox E2E tests.
+- **Section 10 (Compounding Engineering Memory):** 3 intelligence sources (6 ingested OSS repos, personal projects `MovingOn`/`Harborlight`/`Filmbrain`/`Envior`, and `DurableEngineeringMemory` + `learning_loop.py`).
+- **Section 11 (Model & Token-Efficiency Strategy):** 4-tier routing (`indexed_retrieval` → `deterministic_analysis` → `local_intelligence` benchmarked on Ryzen AI 7 445 / Radeon 840M / 32 GB RAM → `advanced_reasoning`) with budgets, caching, and secret redaction.
+- **Section 12 (Security, License & Quality Requirements):** Untrusted-repo isolation, fail-closed `SecurityGate`, nested SPDX license provenance, and evidence-gated capability verification.
+
+### Status
+- **All Roadmap Sections 7–12 (PRs A–Z `#69–#95`, R1–R6 `#96–#101`, Demo `#102`) Complete & Merged.**
 
 ---
 
