@@ -17,23 +17,29 @@ def run_seed_proof(
     *,
     seed_repos: dict[str, Path],
     output_root: Path,
+    first_party_repos: set[str] | None = None,
 ) -> dict[str, Any]:
     """Analyze seed repos, plan & assemble an inventory-ops proof app, and benchmark."""
     t0 = time.perf_counter()
     dna_reports: dict[str, dict[str, Any]] = {}
     candidates: list[dict[str, Any]] = []
+    first_party = first_party_repos or set()
 
     for name, path in seed_repos.items():
         if not path.is_dir():
             continue
         dna = analyze_repository(path, name=name, commit_sha="pinned-local")
         dna_reports[name] = dna
+        detected_lic = dna["identity"]["license"]
+        effective_lic = (
+            "first-party" if detected_lic == "unknown" and name in first_party else detected_lic
+        )
         candidates.append(
             {
                 "name": f"{name}-core",
                 "languages": [lang.lower() for lang in dna["technology"]["languages"]]
                 or ["python"],
-                "license": dna["identity"]["license"],
+                "license": effective_lic,
                 "maturity": "L3" if dna["quality"]["test_file_count"] > 0 else "L1",
                 "source_commit": "pinned-local",
             }
