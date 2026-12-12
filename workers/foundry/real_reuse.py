@@ -48,7 +48,9 @@ def assemble_with_real_reuse(
             raise ValueError(
                 f"Placeholder capability '{bundle.capability_name}' has no source files."
             )
-        cap_slug = slugify(validate_identifier(bundle.capability_name, field="capability_name"))
+        cap_slug = slugify(
+            validate_identifier(bundle.capability_name, field="capability_name")
+        ).replace("-", "_")
         cap_root = ws / "reused" / cap_slug
         cap_root.mkdir(parents=True, exist_ok=True)
         init_file = cap_root / "__init__.py"
