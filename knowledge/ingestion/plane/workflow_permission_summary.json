@@ -1,0 +1,183 @@
+{
+  "snapshot_id": "snap_4ffb67c1e674a0262c60f60d",
+  "commit_sha": "221acb411d57bb108a92b4c5c4dc672d6bc2d812",
+  "state_transition_count": 9,
+  "sample_state_transitions": [
+    {
+      "target_state": "completed",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/bgtasks/export_task.py:122"
+    },
+    {
+      "target_state": "failed",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/bgtasks/export_task.py:125"
+    },
+    {
+      "target_state": "processing",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/bgtasks/export_task.py:147"
+    },
+    {
+      "target_state": "failed",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/bgtasks/export_task.py:202"
+    },
+    {
+      "target_state": "failed",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/bgtasks/export_task.py:226"
+    },
+    {
+      "target_state": "state",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/tests/unit/views/test_oauth_provider_enabled_flag.py:39"
+    },
+    {
+      "target_state": "state",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/tests/unit/views/test_oauth_provider_enabled_flag.py:46"
+    },
+    {
+      "target_state": "ready",
+      "confidence": "observed",
+      "evidence": "apps/live/tests/lib/wait-for-redis.test.ts:17"
+    },
+    {
+      "target_state": "backlog",
+      "confidence": "observed",
+      "evidence": "apps/web/components/power-k/ui/pages/context-based/module/commands.tsx:123"
+    }
+  ],
+  "event_job_count": 25,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:14"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:50"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:54"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:58"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:58"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:63"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:67"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:71"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:75"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:79"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:83"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:87"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:91"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:95"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/celery.py:99"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/tests/contract/api/test_generic_asset.py:59"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "apps/api/plane/tests/contract/api/test_generic_asset_patch_scope.py:43"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/live/src/extensions/title-update/debounce.ts:68"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/live/src/extensions/title-update/title-update-manager.ts:43"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/modal.tsx:217"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/modal.tsx:218"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/modal.tsx:229"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/components/workspace-notifications/sidebar/notification-card/options/snooze/modal.tsx:230"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/hooks/use-list-row-properties-budget.ts:93"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "apps/web/hooks/use-list-row-properties-budget.ts:98"
+    }
+  ],
+  "auth_boundary_count": 0,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 13
+}

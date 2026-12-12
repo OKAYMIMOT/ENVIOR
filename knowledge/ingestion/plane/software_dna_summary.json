@@ -1,0 +1,177 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_4a72ce1c847465d9373120fb",
+  "commit_sha": "221acb411d57bb108a92b4c5c4dc672d6bc2d812",
+  "module_count": 3976,
+  "dependency_edge_count": 20375,
+  "entrypoint_count": 341,
+  "entrypoints": [
+    {
+      "path": "apps/admin/hooks/oauth/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/admin/hooks/oauth/index.ts"
+    },
+    {
+      "path": "apps/admin/hooks/store/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/admin/hooks/store/index.ts"
+    },
+    {
+      "path": "apps/admin/hooks/use-sidebar-menu/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/admin/hooks/use-sidebar-menu/index.ts"
+    },
+    {
+      "path": "apps/api/manage.py",
+      "confidence": "observed",
+      "evidence": "apps/api/manage.py"
+    },
+    {
+      "path": "apps/api/run_tests.py",
+      "confidence": "observed",
+      "evidence": "apps/api/run_tests.py"
+    },
+    {
+      "path": "apps/live/src/controllers/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/live/src/controllers/index.ts"
+    },
+    {
+      "path": "apps/live/src/extensions/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/live/src/extensions/index.ts"
+    },
+    {
+      "path": "apps/live/src/lib/pdf/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/live/src/lib/pdf/index.ts"
+    },
+    {
+      "path": "apps/live/src/services/pdf-export/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/live/src/services/pdf-export/index.ts"
+    },
+    {
+      "path": "apps/live/src/types/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/live/src/types/index.ts"
+    },
+    {
+      "path": "apps/space/components/account/auth-forms/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/account/auth-forms/index.ts"
+    },
+    {
+      "path": "apps/space/components/editor/embeds/mentions/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/editor/embeds/mentions/index.ts"
+    },
+    {
+      "path": "apps/space/components/issues/filters/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/issues/filters/index.ts"
+    },
+    {
+      "path": "apps/space/components/issues/issue-layouts/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/issues/issue-layouts/index.ts"
+    },
+    {
+      "path": "apps/space/components/issues/navbar/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/issues/navbar/index.ts"
+    },
+    {
+      "path": "apps/space/components/issues/peek-overview/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/issues/peek-overview/index.ts"
+    },
+    {
+      "path": "apps/space/components/views/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/components/views/index.ts"
+    },
+    {
+      "path": "apps/space/hooks/oauth/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/hooks/oauth/index.ts"
+    },
+    {
+      "path": "apps/space/hooks/store/publish/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/space/hooks/store/publish/index.ts"
+    },
+    {
+      "path": "apps/web/app/routes/redirects/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/app/routes/redirects/index.ts"
+    },
+    {
+      "path": "apps/web/app/routes/redirects/core/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/app/routes/redirects/core/index.ts"
+    },
+    {
+      "path": "apps/web/app/routes/redirects/extended/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/app/routes/redirects/extended/index.ts"
+    },
+    {
+      "path": "apps/web/components/account/auth-forms/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/components/account/auth-forms/index.ts"
+    },
+    {
+      "path": "apps/web/components/analytics/insight-table/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/components/analytics/insight-table/index.ts"
+    },
+    {
+      "path": "apps/web/components/analytics/overview/index.ts",
+      "confidence": "inferred",
+      "evidence": "apps/web/components/analytics/overview/index.ts"
+    }
+  ],
+  "route_count": 15,
+  "model_count": 3283,
+  "migration_count": 133,
+  "config_requirement_count": 25,
+  "build_deployment": [
+    ".github/workflows/build-branch.yml",
+    ".github/workflows/check-version.yml",
+    ".github/workflows/codeql.yml",
+    ".github/workflows/copyright-check.yml",
+    ".github/workflows/feature-deployment.yml",
+    ".github/workflows/i18n-hardcoded-check.yml",
+    ".github/workflows/i18n-sync-check.yml",
+    ".github/workflows/migration-check.yml",
+    ".github/workflows/pull-request-build-lint-api.yml",
+    ".github/workflows/pull-request-build-lint-web-apps.yml",
+    ".github/workflows/react-doctor.yml",
+    "apps/admin/package.json",
+    "apps/api/package.json",
+    "apps/api/pyproject.toml",
+    "apps/live/package.json",
+    "apps/space/package.json",
+    "apps/web/package.json",
+    "deployments/aio/community/Dockerfile",
+    "deployments/cli/community/docker-compose.yml",
+    "docker-compose.yml",
+    "package.json",
+    "packages/blocks/package.json",
+    "packages/codemods/package.json",
+    "packages/constants/package.json",
+    "packages/decorators/package.json",
+    "packages/editor/package.json",
+    "packages/hooks/package.json",
+    "packages/i18n/package.json",
+    "packages/logger/package.json",
+    "packages/services/package.json"
+  ],
+  "coverage": {
+    "full": 833,
+    "partial": 3143,
+    "unsupported": 1306,
+    "parse_error": 0
+  }
+}
