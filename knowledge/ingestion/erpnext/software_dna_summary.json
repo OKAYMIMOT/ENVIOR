@@ -1,0 +1,95 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_8532df4f8fd7ef6f16438dae",
+  "commit_sha": "f6354cbcbf9e453831938e11bd29e60e3039df5f",
+  "module_count": 4054,
+  "dependency_edge_count": 13980,
+  "entrypoint_count": 9,
+  "entrypoints": [
+    {
+      "path": ".github/helper/documentation.py",
+      "confidence": "observed",
+      "evidence": ".github/helper/documentation.py"
+    },
+    {
+      "path": ".github/helper/postgres_compat.py",
+      "confidence": "observed",
+      "evidence": ".github/helper/postgres_compat.py"
+    },
+    {
+      "path": "banking/src/lib/namespace/index.js",
+      "confidence": "inferred",
+      "evidence": "banking/src/lib/namespace/index.js"
+    },
+    {
+      "path": "erpnext/manufacturing/scheduling/test_scheduling_engine.py",
+      "confidence": "observed",
+      "evidence": "erpnext/manufacturing/scheduling/test_scheduling_engine.py"
+    },
+    {
+      "path": "erpnext/www/book_appointment/index.js",
+      "confidence": "inferred",
+      "evidence": "erpnext/www/book_appointment/index.js"
+    },
+    {
+      "path": "islands/src/bom_browser/index.js",
+      "confidence": "inferred",
+      "evidence": "islands/src/bom_browser/index.js"
+    },
+    {
+      "path": "islands/src/plant_builder/index.js",
+      "confidence": "inferred",
+      "evidence": "islands/src/plant_builder/index.js"
+    },
+    {
+      "path": "islands/src/project_costing/index.js",
+      "confidence": "inferred",
+      "evidence": "islands/src/project_costing/index.js"
+    },
+    {
+      "path": "islands/src/project_overview/index.js",
+      "confidence": "inferred",
+      "evidence": "islands/src/project_overview/index.js"
+    }
+  ],
+  "route_count": 0,
+  "model_count": 109,
+  "migration_count": 0,
+  "config_requirement_count": 2,
+  "build_deployment": [
+    ".github/workflows/assets.yml",
+    ".github/workflows/cancel-closed-batch-runs.yml",
+    ".github/workflows/crowdin-actions-download-translations.yml",
+    ".github/workflows/crowdin-actions-update-main-pot.yml",
+    ".github/workflows/dependency-audit.yml",
+    ".github/workflows/docker-release.yml",
+    ".github/workflows/docs-checker.yml",
+    ".github/workflows/generate-pot-file.yml",
+    ".github/workflows/initiate_release.yml",
+    ".github/workflows/labels.yml",
+    ".github/workflows/lock.yml",
+    ".github/workflows/patch.yml",
+    ".github/workflows/post-review.yml",
+    ".github/workflows/pr-checks.yml",
+    ".github/workflows/release.yml",
+    ".github/workflows/release_notes.yml",
+    ".github/workflows/review-translation-changes.yaml",
+    ".github/workflows/run-hotfix-translation-sync.yml",
+    ".github/workflows/run-individual-tests.yml",
+    ".github/workflows/server-tests-mariadb.yml",
+    ".github/workflows/server-tests-postgres.yml",
+    ".github/workflows/sync-hotfix-translations.yml",
+    ".github/workflows/vouch-check-pr.yml",
+    ".oss-scanner/Dockerfile",
+    "banking/package.json",
+    "islands/package.json",
+    "package.json",
+    "pyproject.toml"
+  ],
+  "coverage": {
+    "full": 3207,
+    "partial": 847,
+    "unsupported": 2050,
+    "parse_error": 0
+  }
+}

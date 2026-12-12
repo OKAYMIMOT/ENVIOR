@@ -1,0 +1,263 @@
+{
+  "snapshot_id": "snap_f119018b2a8e88c6b2d9b7a3",
+  "commit_sha": "f6354cbcbf9e453831938e11bd29e60e3039df5f",
+  "state_transition_count": 398,
+  "sample_state_transitions": [
+    {
+      "target_state": "Completed",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py:571"
+    },
+    {
+      "target_state": "Pending",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_transaction/bank_transaction.py:90"
+    },
+    {
+      "target_state": "Draft",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:84"
+    },
+    {
+      "target_state": "Unresolved",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:112"
+    },
+    {
+      "target_state": "Cancelled",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:420"
+    },
+    {
+      "target_state": "Resolved",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/test_dunning.py:377"
+    },
+    {
+      "target_state": "Draft",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/invoice_discounting/invoice_discounting.py:120"
+    },
+    {
+      "target_state": "Sanctioned",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/invoice_discounting/invoice_discounting.py:122"
+    },
+    {
+      "target_state": "Cancelled",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/invoice_discounting/invoice_discounting.py:124"
+    },
+    {
+      "target_state": "Cancelled",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_entry/payment_entry.py:1203"
+    },
+    {
+      "target_state": "Submitted",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_entry/payment_entry.py:1205"
+    },
+    {
+      "target_state": "Draft",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_entry/payment_entry.py:1207"
+    },
+    {
+      "target_state": "Draft",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_request/payment_request.py:148"
+    },
+    {
+      "target_state": "Initiated",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_request/payment_request.py:366"
+    },
+    {
+      "target_state": "Requested",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/payment_request/payment_request.py:368"
+    },
+    {
+      "target_state": "Submitted",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_closing_entry/test_pos_closing_entry.py:832"
+    },
+    {
+      "target_state": "Paid",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:411"
+    },
+    {
+      "target_state": "Draft",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:652"
+    },
+    {
+      "target_state": "Cancelled",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:659"
+    },
+    {
+      "target_state": "Consolidated",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:662"
+    },
+    {
+      "target_state": "Overdue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:671"
+    },
+    {
+      "target_state": "Unpaid",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:688"
+    },
+    {
+      "target_state": "Return",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:698"
+    },
+    {
+      "target_state": "Paid",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:700"
+    },
+    {
+      "target_state": "Submitted",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/pos_invoice/pos_invoice.py:702"
+    }
+  ],
+  "event_job_count": 694,
+  "sample_events_and_jobs": [
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/utils.py:2142"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/utils.py:2398"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/accounting_dimension/accounting_dimension.py:126"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/accounting_dimension/accounting_dimension.py:135"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/accounting_dimension/accounting_dimension.py:265"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py:1134"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py:16"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py:92"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py:92"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py:93"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py:265"
+    },
+    {
+      "mechanism": "enqueue",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py:302"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:165"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:165"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:166"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:190"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:191"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:191"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:212"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:214"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:214"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:221"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:222"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:230"
+    },
+    {
+      "mechanism": "schedule",
+      "confidence": "observed",
+      "evidence": "erpnext/accounts/doctype/dunning/dunning.py:234"
+    }
+  ],
+  "auth_boundary_count": 45,
+  "roles_and_permissions": [],
+  "ownership_rule_count": 0
+}
