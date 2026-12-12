@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from workers.foundry.assembler import assemble_workspace
+from workers.foundry.evolution import plan_project_evolution
 from workers.foundry.planner import build_composition_manifest
 from workers.testing.integration_harness import run_integration_harness
 
@@ -50,3 +51,19 @@ def assemble_composition_workspace(body: AssembleRequest) -> dict[str, Any]:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     return assembled
+
+
+class EvolutionRequest(BaseModel):
+    repo_path: str = Field(min_length=1)
+    project_name: str = Field(min_length=1)
+
+
+@router.post("/evolution/plan")
+def create_evolution_plan(body: EvolutionRequest) -> dict[str, Any]:
+    """Generate a safe, evidence-backed evolution plan for an existing project."""
+    from pathlib import Path
+
+    try:
+        return plan_project_evolution(Path(body.repo_path), project_name=body.project_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
