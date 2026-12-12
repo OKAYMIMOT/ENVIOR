@@ -747,3 +747,49 @@ resource "aws_ecs_service" "sqs_worker" {
     rollback = true
   }
 }
+
+# Production CloudWatch Alarms (free tier covers first 10 alarms)
+resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
+  alarm_name          = "envior-${var.environment_name}-alb-5xx"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "HTTPCode_ELB_5XX_Count"
+  namespace           = "AWS/ApplicationELB"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 5
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "ALB returned >= 5 5XX responses in 5 minutes"
+  dimensions          = { LoadBalancer = aws_lb.envior.arn_suffix }
+}
+
+resource "aws_cloudwatch_metric_alarm" "control_plane_cpu" {
+  alarm_name          = "envior-${var.environment_name}-cp-high-cpu"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 2
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/ECS"
+  period              = 300
+  statistic           = "Average"
+  threshold           = 85
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "Control plane ECS service CPU >= 85% for 10 minutes"
+  dimensions = {
+    ClusterName = aws_ecs_cluster.envior.name
+    ServiceName = aws_ecs_service.control_plane.name
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "jobs_dlq_depth" {
+  alarm_name          = "envior-${var.environment_name}-jobs-dlq-nonempty"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  namespace           = "AWS/SQS"
+  period              = 300
+  statistic           = "Maximum"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "Failed jobs present in envior-prod-jobs-dlq"
+  dimensions          = { QueueName = aws_sqs_queue.jobs_dlq.name }
+}
