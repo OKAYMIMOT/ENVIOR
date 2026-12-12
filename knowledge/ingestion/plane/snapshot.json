@@ -1,0 +1,14 @@
+{
+  "snapshot_id": "snap_4a72ce1c847465d9373120fb",
+  "repo_url": "https://github.com/makeplane/plane",
+  "commit_sha": "221acb411d57bb108a92b4c5c4dc672d6bc2d812",
+  "content_sha256": "04ac1737e322d57413fbcf9e2db76a823196e1e49d14922145d54668ca2ff2a4",
+  "file_count": 5282,
+  "excluded_count": 7,
+  "licenses": [
+    {
+      "path": "LICENSE.txt",
+      "spdx_id": "AGPL-3.0"
+    }
+  ]
+}
