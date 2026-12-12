@@ -1,0 +1,177 @@
+{
+  "schema_version": "3.0",
+  "snapshot_id": "snap_6fd4d5cbeb273b75816f410b",
+  "commit_sha": "da11ada9a8c1b2eda5f9a02d6487cc914b3fa831",
+  "module_count": 7022,
+  "dependency_edge_count": 29467,
+  "entrypoint_count": 523,
+  "entrypoints": [
+    {
+      "path": ".github/workflows/scripts/check-workflow-expressions.py",
+      "confidence": "observed",
+      "evidence": ".github/workflows/scripts/check-workflow-expressions.py"
+    },
+    {
+      "path": ".github/workflows/scripts/check-workflow-expressions.test.py",
+      "confidence": "observed",
+      "evidence": ".github/workflows/scripts/check-workflow-expressions.test.py"
+    },
+    {
+      "path": "app/client/cypress/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/cypress/index.ts"
+    },
+    {
+      "path": "app/client/cypress/plugins/index.js",
+      "confidence": "inferred",
+      "evidence": "app/client/cypress/plugins/index.js"
+    },
+    {
+      "path": "app/client/cypress/support/Pages/Anvil/Locators/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/cypress/support/Pages/Anvil/Locators/index.ts"
+    },
+    {
+      "path": "app/client/cypress/support/Pages/IDE/BottomTabs/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/cypress/support/Pages/IDE/BottomTabs/index.ts"
+    },
+    {
+      "path": "app/client/generators/index.js",
+      "confidence": "inferred",
+      "evidence": "app/client/generators/index.js"
+    },
+    {
+      "path": "app/client/generators/widget/index.js",
+      "confidence": "inferred",
+      "evidence": "app/client/generators/widget/index.js"
+    },
+    {
+      "path": "app/client/packages/ast/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/index.ts"
+    },
+    {
+      "path": "app/client/packages/ast/src/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/src/index.ts"
+    },
+    {
+      "path": "app/client/packages/ast/src/actionCreator/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/src/actionCreator/index.ts"
+    },
+    {
+      "path": "app/client/packages/ast/src/constants/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/src/constants/index.ts"
+    },
+    {
+      "path": "app/client/packages/ast/src/jsObject/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/src/jsObject/index.ts"
+    },
+    {
+      "path": "app/client/packages/ast/src/peekOverlay/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/ast/src/peekOverlay/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/AnnouncementModal/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/AnnouncementModal/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/AnnouncementPopover/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/AnnouncementPopover/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Avatar/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Avatar/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Badge/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Badge/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Banner/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Banner/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Box/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Box/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Button/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Button/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Callout/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Callout/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Checkbox/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Checkbox/index.ts"
+    },
+    {
+      "path": "app/client/packages/design-system/ads/src/Collapsible/index.ts",
+      "confidence": "inferred",
+      "evidence": "app/client/packages/design-system/ads/src/Collapsible/index.ts"
+    }
+  ],
+  "route_count": 6,
+  "model_count": 4824,
+  "migration_count": 224,
+  "config_requirement_count": 226,
+  "build_deployment": [
+    ".github/workflows/README.md",
+    ".github/workflows/ad-hoc-docker-image.yml",
+    ".github/workflows/build-chromatic.yml",
+    ".github/workflows/build-client-server-count.yml",
+    ".github/workflows/build-client-server.yml",
+    ".github/workflows/build-docker-image.yml",
+    ".github/workflows/build-storybook.yml",
+    ".github/workflows/caddy-routes-test.yml",
+    ".github/workflows/ci-client-cyclic-deps-check.yml",
+    ".github/workflows/ci-test-custom-script.yml",
+    ".github/workflows/ci-test-hosted.yml",
+    ".github/workflows/ci-test-limited-with-count.yml",
+    ".github/workflows/ci-test-limited.yml",
+    ".github/workflows/ci-test-playwright.yml",
+    ".github/workflows/cleanup-dp.yml",
+    ".github/workflows/client-build.yml",
+    ".github/workflows/client-lint.yml",
+    ".github/workflows/client-prettier.yml",
+    ".github/workflows/client-unit-tests.yml",
+    ".github/workflows/close-labeler.yml",
+    ".github/workflows/copy-labels.yml",
+    ".github/workflows/docker-base-image.yml",
+    ".github/workflows/docs/integration-tests-command.md",
+    ".github/workflows/docs/quality-checks.md",
+    ".github/workflows/docs/test-build-docker-image.md",
+    ".github/workflows/external-pr-state.yml",
+    ".github/workflows/external-pr-validation.yml",
+    ".github/workflows/ghcr-citest-retention.yml",
+    ".github/workflows/github-release.yml",
+    ".github/workflows/helm-docs.yml"
+  ],
+  "coverage": {
+    "full": 6,
+    "partial": 7016,
+    "unsupported": 7194,
+    "parse_error": 0
+  }
+}
