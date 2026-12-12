@@ -58,8 +58,16 @@ Envior is evolving into a **security-first, evidence-backed Software Intelligenc
 | **PR U** | [#90](https://github.com/OKAYMIMOT/envior/pull/90) | Verified learning loop (`ingest_completed_run`, `retrieve_planning_lessons`, excludes failed attempts from recommendations, supports supersession) | Completed & Merged |
 | **PR V** | [#91](https://github.com/OKAYMIMOT/envior/pull/91) | Capability promotion workflow (isolated tests + security + license + provenance + human approval required; supports deprecation and revocation) | Completed & Merged |
 
+### Phase 5 — Models, Interfaces and Product Quality *(Completed)*
+| Logical ID | GitHub PR | Objective | Status |
+| :--- | :--- | :--- | :--- |
+| **PR W** | [#92](https://github.com/OKAYMIMOT/envior/pull/92) | 4-tier Model Gateway & intelligent routing (`indexed_retrieval` → `deterministic_analysis` → `local_intelligence` → `advanced_reasoning`, secret redaction, budgets, caching, hardware benchmarks) | Completed & Merged |
+| **PR X** | [#93](https://github.com/OKAYMIMOT/envior/pull/93) | API, CLI, and MCP parity (MCP job lifecycle tools delegating to `/api/v1/jobs` with RBAC, OpenAPI contract tests) | Completed & Merged |
+| **PR Y** | [#94](https://github.com/OKAYMIMOT/envior/pull/94) | Developer dashboard and truthful 10-section telemetry (`build_dashboard_telemetry`, `fabricated_data: False`) | Completed & Merged |
+| **PR Z** | [#95](https://github.com/OKAYMIMOT/envior/pull/95) | Operational readiness (SQLite backup/restore integrity verification, workspace retention/cleanup, `OPERATIONAL_READINESS.md` setup & recovery guide) | Completed & Merged |
+
 ### Next Phases
-- **Phase 5+:** Pending next roadmap installment (to be appended here as each phase is executed and verified).
+- **All Phases 0–5 (PRs A–Z: #69–#95) Complete.** Ready for Phase 6+ or production rollout milestones as defined.
 
 ---
 
