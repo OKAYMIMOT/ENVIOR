@@ -1,0 +1,33 @@
+# Production-hardened Envior Worker Image with pinned security scanners
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ENVIOR_SANDBOX_REQUIRE_CONTAINER=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl git tar gzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Pinned security scanner versions for fail-closed SecurityGate execution
+ARG GITLEAKS_VERSION=8.21.2
+ARG TRIVY_VERSION=0.58.1
+ARG SYFT_VERSION=1.18.1
+ARG NUCLEI_VERSION=3.3.7
+
+RUN curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+      | tar -xz -C /usr/local/bin gitleaks \
+    && curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+      | tar -xz -C /usr/local/bin trivy \
+    && curl -fsSL "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz" \
+      | tar -xz -C /usr/local/bin syft \
+    && pip install --no-cache-dir semgrep==1.99.0
+
+WORKDIR /app
+COPY pyproject.toml README.md /app/
+COPY packages /app/packages
+COPY workers /app/workers
+RUN pip install --no-cache-dir -e . && useradd -m -u 10001 enviorworker
+
+USER enviorworker
+ENTRYPOINT ["python", "-m", "workers.jobs.sqs_worker"]
