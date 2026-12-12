@@ -39,10 +39,17 @@ def _make_client() -> TestClient:
 
 
 def test_repo_register_analyze_cache_and_inspect(tmp_path: Path) -> None:
-    (tmp_path / "pyproject.toml").write_text("[project]\nname='sample'\n", encoding="utf-8")
-    (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "sample"\ndependencies = ["fastapi>=0.115.0"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "LICENSE").write_text("MIT License\nPermission is hereby granted", encoding="utf-8")
     (tmp_path / ".env").write_text("SECRET=should-never-be-indexed", encoding="utf-8")
-    (tmp_path / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    (tmp_path / "main.py").write_text(
+        "class Item(BaseModel):\n    name: str\n\n"
+        "@app.get('/items')\ndef list_items():\n    return []\n",
+        encoding="utf-8",
+    )
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_sample.py").write_text("def test_ok(): assert True\n")
 
@@ -62,13 +69,16 @@ def test_repo_register_analyze_cache_and_inspect(tmp_path: Path) -> None:
     assert reg.status_code == 201
     repo_id = reg.json()["id"]
 
-    # 2. First analyze -> uncached
+    # 2. First analyze -> uncached, extracts SPDX, deps, AST routes & models
     a1 = client.post(f"/api/v1/repositories/{repo_id}/analyze", headers=ADMIN)
     assert a1.status_code == 200
     body1 = a1.json()
     assert body1["cached"] is False
     assert "Python" in body1["dna"]["technology"]["languages"]
-    assert body1["dna"]["identity"]["license"] == "detected"
+    assert "fastapi>=0.115.0" in body1["dna"]["technology"]["dependencies"]
+    assert body1["dna"]["identity"]["license"] == "MIT"
+    assert body1["dna"]["interfaces"]["routes"][0]["path"] == "/items"
+    assert body1["dna"]["data"]["models"][0]["name"] == "Item"
     assert body1["dna"]["quality"]["test_file_count"] == 1
 
     # 3. Second analyze at same commit -> cached!
