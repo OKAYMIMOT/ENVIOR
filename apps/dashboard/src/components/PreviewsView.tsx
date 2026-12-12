@@ -165,40 +165,44 @@ export function PreviewsView({
   return (
     <section>
       <h2>Ephemeral Previews</h2>
-      <div className="card" style={{ display: "grid", gap: 8, maxWidth: 520 }}>
-        <label>
-          Project id
-          <input value={projectId} onChange={(e) => setProjectId(e.target.value)} />
+      <div className="card" style={{ display: "grid", gap: 12, maxWidth: 540 }}>
+        <label style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 500, color: "var(--text-secondary)" }}>
+          Project ID
+          <input className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)} />
         </label>
-        <label>
-          Stack
-          <select value={stack} onChange={(e) => setStack(e.target.value)}>
-            <option value="static">static</option>
-            <option value="python">python</option>
-            <option value="node">node</option>
-          </select>
-        </label>
-        <label>
-          Port
-          <input type="number" value={port} onChange={(e) => setPort(Number(e.target.value))} />
-        </label>
-        <label>
-          Health path
-          <input value={health} onChange={(e) => setHealth(e.target.value)} />
-        </label>
-        <label>
-          TTL (minutes, max 60)
-          <input type="number" min={5} max={60} value={ttl} onChange={(e) => setTtl(Math.min(60, Number(e.target.value)))} />
-        </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <label style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 500, color: "var(--text-secondary)" }}>
+            Stack
+            <select className="select" value={stack} onChange={(e) => setStack(e.target.value)}>
+              <option value="static">static</option>
+              <option value="python">python</option>
+              <option value="node">node</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 500, color: "var(--text-secondary)" }}>
+            Port
+            <input className="input" type="number" value={port} onChange={(e) => setPort(Number(e.target.value))} />
+          </label>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <label style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 500, color: "var(--text-secondary)" }}>
+            Health Path
+            <input className="input" value={health} onChange={(e) => setHealth(e.target.value)} />
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 12.5, fontWeight: 500, color: "var(--text-secondary)" }}>
+            TTL (minutes, max 60)
+            <input className="input" type="number" min={5} max={60} value={ttl} onChange={(e) => setTtl(Math.min(60, Number(e.target.value)))} />
+          </label>
+        </div>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
           Deploy live to AWS ECS (opt-in; max 2 active previews)
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input type="checkbox" checked={airgapped} onChange={(e) => setAirgapped(e.target.checked)} />
           Air-gapped isolation (zero outbound internet egress)
         </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input
             type="checkbox"
             checked={captureTraffic}
@@ -206,20 +210,20 @@ export function PreviewsView({
           />
           Attach Envoy Traffic-Tap sidecar (HAR capture to S3)
         </label>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button disabled={busy} onClick={() => void submit()}>
-            {busy ? "Building…" : "Build preview"}
+        <div style={{ display: "flex", gap: 8, paddingTop: 4 }}>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void submit()}>
+            {busy ? "Building…" : "Build Preview"}
           </button>
-          <button onClick={() => void reapNow()}>Reap Expired Now</button>
+          <button type="button" className="btn" onClick={() => void reapNow()}>Reap Expired Now</button>
         </div>
       </div>
 
       {recipes.length > 0 && (
-        <div className="card" style={{ display: "grid", gap: 8, maxWidth: 680, marginTop: 16 }}>
+        <div className="card" style={{ display: "grid", gap: 10, maxWidth: 680, marginTop: 16 }}>
           <strong>1-Click Security &amp; Infra Recipes</strong>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {recipes.map((r) => (
-              <button key={r.id} title={r.description} onClick={() => void applyRecipe(r.id)}>
+              <button type="button" className="btn btn-sm" key={r.id} title={r.description} onClick={() => void applyRecipe(r.id)}>
                 + {r.name}
               </button>
             ))}
@@ -227,10 +231,10 @@ export function PreviewsView({
         </div>
       )}
 
-      <div className="card" style={{ display: "grid", gap: 8, maxWidth: 680, marginTop: 16 }}>
+      <div className="card" style={{ display: "grid", gap: 10, maxWidth: 680, marginTop: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <strong>Reusable Project Catalog ({selectedReuse.length} selected)</strong>
-          <button disabled={scanning} onClick={() => void scanWorkspace()}>
+          <button type="button" className="btn btn-sm" disabled={scanning} onClick={() => void scanWorkspace()}>
             {scanning ? "Scanning…" : "Scan Workspace Repos"}
           </button>
         </div>

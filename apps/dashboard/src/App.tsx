@@ -397,19 +397,19 @@ export function App() {
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Projects</div>
                   <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{scopedProjects.length}</div>
                   <div style={{ fontSize: 12, color: "var(--emerald)" }}>Registered workloads</div>
-                  <MiniSparkline color="#6366f1" points="0,24 25,20 55,14 85,16 120,6" />
+                  <MiniSparkline color="#111111" points="0,24 25,20 55,14 85,16 120,6" />
                 </div>
                 <div className="card">
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Environments</div>
                   <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{scopedEnvs.length}</div>
                   <div style={{ fontSize: 12, color: "var(--sky)" }}>{readyEnvs} currently READY</div>
-                  <MiniSparkline color="#38bdf8" points="0,22 30,18 60,12 90,10 120,8" />
+                  <MiniSparkline color="#6b4226" points="0,22 30,18 60,12 90,10 120,8" />
                 </div>
                 <div className="card">
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Test Success Rate</div>
                   <div style={{ fontSize: 30, fontWeight: 700, marginTop: 4 }}>{passRate}%</div>
                   <div style={{ fontSize: 12, color: "var(--emerald)" }}>{totalPassed} passed · {totalFailed} failed</div>
-                  <MiniSparkline color="#10b981" points="0,18 30,12 60,10 90,7 120,5" />
+                  <MiniSparkline color="#524d47" points="0,18 30,12 60,10 90,7 120,5" />
                 </div>
                 <div className="card">
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Security Findings</div>
@@ -417,7 +417,7 @@ export function App() {
                     {openFindings}
                   </div>
                   <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>Open · requires review</div>
-                  <MiniSparkline color="#f59e0b" points="0,10 35,14 70,12 100,18 120,20" />
+                  <MiniSparkline color="#8b5a2b" points="0,10 35,14 70,12 100,18 120,20" />
                 </div>
               </div>
 
