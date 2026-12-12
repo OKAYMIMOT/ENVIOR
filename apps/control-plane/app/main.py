@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -45,7 +46,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.orm import Session
 
@@ -225,15 +226,44 @@ app.add_middleware(
 
 _MAX_REQUEST_BYTES = 5 * 1024 * 1024
 _IDEMPOTENCY_PROJECTS: dict[str, str] = {}
+_RATE_LIMIT_BUCKETS: dict[str, list[float]] = {}
+
+
+def _check_rate_limit(client_key: str) -> bool:
+    """Return True if request is within configured per-minute rate limit."""
+    limit_raw = os.getenv("ENVIOR_RATE_LIMIT_PER_MINUTE", "0").strip()
+    if not limit_raw.isdigit() or int(limit_raw) <= 0:
+        return True
+    limit = int(limit_raw)
+    now = time.monotonic()
+    window_start = now - 60.0
+    bucket = [ts for ts in _RATE_LIMIT_BUCKETS.get(client_key, []) if ts >= window_start]
+    if len(bucket) >= limit:
+        _RATE_LIMIT_BUCKETS[client_key] = bucket
+        return False
+    bucket.append(now)
+    _RATE_LIMIT_BUCKETS[client_key] = bucket
+    return True
 
 
 @app.middleware("http")
 async def _security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
+    max_bytes_raw = os.getenv("ENVIOR_MAX_REQUEST_BYTES", str(_MAX_REQUEST_BYTES)).strip()
+    max_bytes = int(max_bytes_raw) if max_bytes_raw.isdigit() else _MAX_REQUEST_BYTES
     content_length = request.headers.get("content-length")
-    if content_length and content_length.isdigit() and int(content_length) > _MAX_REQUEST_BYTES:
-        return Response(status_code=413, content="Request body too large.")
+    if content_length and content_length.isdigit() and int(content_length) > max_bytes:
+        return JSONResponse(
+            status_code=413,
+            content={"detail": "Request body too large.", "error_code": "PAYLOAD_TOO_LARGE"},
+        )
+    client_key = request.client.host if request.client else "unknown"
+    if not _check_rate_limit(client_key):
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Rate limit exceeded.", "error_code": "RATE_LIMIT_EXCEEDED"},
+        )
     response = await call_next(request)
     response.headers.setdefault(
         "Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload"
