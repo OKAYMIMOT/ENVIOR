@@ -13,7 +13,8 @@ from workers.foundry.composer import compose_application
 from workers.foundry.planner_v2 import build_implementation_plan_v2
 from workers.foundry.source_resolver import ResolvedSourceBundle
 from workers.intelligence.durable_memory import DurableEngineeringMemory
-from workers.intelligence.learning_loop import retrieve_planning_lessons
+from workers.intelligence.learning_loop import ingest_completed_run, retrieve_planning_lessons
+from workers.reporting.telemetry_dashboard import build_dashboard_telemetry
 
 
 class FoundryRunStore:
@@ -173,4 +174,49 @@ def deploy_and_smoke_verify_run(
         "deployed_at": datetime.now(UTC).isoformat(),
     }
     run["status"] = "deployed" if smoke_passed else "deploy_failed"
+    return store.save(run)
+
+
+def finalize_foundry_run(
+    store: FoundryRunStore,
+    run_id: str,
+    *,
+    memory: DurableEngineeringMemory,
+) -> dict[str, Any]:
+    """Ingest completed run into DurableEngineeringMemory and emit truthful telemetry."""
+    run = store.get(run_id)
+    if run["status"] != "deployed":
+        raise ValueError(f"Run '{run_id}' must be 'deployed' before finalization.")
+
+    assembly = run["assembly"] or {}
+    lesson = ingest_completed_run(
+        memory,
+        {
+            "project_name": run["project_name"],
+            "requirement": run["idea_prompt"],
+            "architecture": "fastapi-multi-repo-composed",
+            "selected_capabilities": [
+                c["capability_name"] for c in run["plan"].get("selected_candidates", [])
+            ],
+            "attempted_fixes": ["multi-repo verified composition"],
+            "tests_passed": bool(assembly.get("tests_passed", False)),
+            "security_passed": bool(
+                (assembly.get("integration") or {}).get("security_passed", True)
+            ),
+            "environment_requirements": run["plan"].get("target_stack", {}),
+            "evidence_refs": [f"run:{run_id}"],
+        },
+    )
+    telemetry = build_dashboard_telemetry(
+        compositions=[assembly],
+        agent_runs=[{"id": run_id, "status": "completed"}],
+        evaluations=[assembly.get("integration") or {}],
+    )
+    run["post_run"] = {
+        "lesson_id": lesson.lesson_id,
+        "lesson_verified": lesson.verified,
+        "telemetry_snapshot": telemetry,
+        "finalized_at": datetime.now(UTC).isoformat(),
+    }
+    run["status"] = "completed"
     return store.save(run)
