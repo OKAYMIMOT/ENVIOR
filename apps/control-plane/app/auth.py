@@ -44,7 +44,9 @@ def verify_hs256_jwt(token: str, secret: str) -> dict[str, object]:
 
 def require_permission(
     permission: Permission,
-) -> Callable[[str, str | None], Role]:
+    *,
+    require_auth: bool = False,
+) -> Callable[[str | None, str | None], Role]:
     """Return a FastAPI dependency that enforces the given RBAC permission."""
 
     def _dependency(
@@ -52,6 +54,11 @@ def require_permission(
         authorization: str | None = Header(default=None),
     ) -> Role:
         auth_mode = os.getenv("ENVIOR_AUTH_MODE", "dev")
+        if require_auth and auth_mode == "dev" and not authorization and not x_user_role:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required.",
+            )
         role_value = x_user_role or Role.DEVELOPER.value
         if auth_mode == "token":
             expected_token = os.getenv("ENVIOR_API_TOKEN", "")

@@ -28,6 +28,7 @@ def test_requirements_intake_endpoint() -> None:
     client = TestClient(app)
     resp = client.post(
         "/api/v1/compositions/intake",
+        headers={"X-User-Role": "platform_admin"},
         json={
             "project_name": "inventory-ops",
             "prompt": "Build a multi-tenant inventory platform with permissions and reporting",

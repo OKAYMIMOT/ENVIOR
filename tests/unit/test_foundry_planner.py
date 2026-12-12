@@ -15,6 +15,7 @@ def test_composition_plan_reuse_vs_reject() -> None:
     client = TestClient(app)
     resp = client.post(
         "/api/v1/compositions/plan",
+        headers={"X-User-Role": "platform_admin"},
         json={
             "project_name": "inventory-ops",
             "requirements": "Multi-tenant inventory API with auth and reporting",
